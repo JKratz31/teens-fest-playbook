@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teens Fest Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* LAYOUT: a clean binder. Sticky top bar, a side index grouped Plan / Make / Run / Resources, one reading column. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --soft:#f4f8f5; --mint:#e3f2e8; --line:#e2e9e4;
+  --ink:#13241b; --mute:#5b6c62; --green:#16794a; --green-d:#0f5c37;
+  --display:"Bricolage Grotesque",Inter,system-ui,sans-serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gut:max(20px,env(safe-area-inset-left,0px));
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--green);text-underline-offset:3px}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.4vw,36px);font-weight:800}
+h3{font-size:18px;font-weight:600}
+p{margin:0}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:6px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top .in{max-width:1200px;margin:0 auto;padding:14px max(20px,env(safe-area-inset-right,0px)) 14px var(--gut);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:18px;color:var(--ink);text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--green);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;letter-spacing:.02em}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--green);color:#fff;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.btn:hover{background:var(--green-d)}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft)}
+
+/* hero */
+.hero{background:var(--soft);border-bottom:1px solid var(--line)}
+.hero .in{max-width:1200px;margin:0 auto;padding:clamp(40px,6vw,80px) max(20px,env(safe-area-inset-right,0px)) clamp(36px,5vw,64px) var(--gut);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:center}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.hero h1{font-size:clamp(38px,5.6vw,64px);font-weight:800;margin:12px 0 18px}
+.hero p.intro{font-size:18.5px;color:var(--mute);max-width:56ch}
+.facts{display:flex;flex-wrap:wrap;gap:0;margin-top:30px}
+.facts div{padding:0 28px 0 0;margin-right:28px;border-right:1px solid var(--line)}
+.facts div:last-child{border:0;margin:0;padding:0}
+.facts b{display:block;font-family:var(--display);font-size:30px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.facts span{font-size:14px;color:var(--mute)}
+.flow{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:24px 26px;box-shadow:0 1px 2px rgba(19,36,27,.04),0 12px 32px -18px rgba(19,36,27,.18)}
+.flow h3{font-size:15px;font-family:var(--body);font-weight:600;color:var(--mute);margin-bottom:14px}
+.flow ol{list-style:none;margin:0;padding:0;position:relative}
+.flow ol::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;background:var(--mint)}
+.flow li{position:relative;padding:7px 0 7px 26px;display:flex;justify-content:space-between;gap:12px;font-weight:500}
+.flow li::before{content:"";position:absolute;left:0;top:14px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--green)}
+.flow li small{color:var(--mute);font-weight:400;font-size:13.5px;white-space:nowrap}
+
+/* body layout */
+.layout{max-width:1200px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 var(--gut);display:grid;grid-template-columns:210px minmax(0,1fr);gap:clamp(32px,5vw,72px)}
+.side{position:sticky;top:84px;align-self:start;padding:40px 0;max-height:calc(100vh - 84px);overflow:auto}
+.side h4{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 6px}
+.side h4:first-child{margin-top:0}
+.side a{display:block;padding:6px 12px;margin-left:-12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px}
+.side a:hover{background:var(--soft)}
+.side a.on{background:var(--mint);color:var(--green-d);font-weight:600}
+main{padding:8px 0 40px}
+section{padding:48px 0;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0}
+section>.eyebrow{display:block;margin-bottom:8px}
+.lead{font-size:18px;color:var(--mute);margin-top:12px;max-width:62ch}
+.prose{max-width:68ch}
+ul.dots{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px;max-width:68ch}
+ul.dots li{position:relative;padding-left:26px}
+ul.dots li::before{content:"";position:absolute;left:4px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--green)}
+
+/* simple item grids */
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:28px 36px;margin-top:28px}
+.items>div{border-top:2px solid var(--ink);padding-top:14px}
+.items h3{margin-bottom:6px}
+.items p{color:var(--mute);font-size:15.5px}
+
+.note{background:var(--mint);border-radius:14px;padding:16px 20px;margin-top:26px;max-width:68ch}
+.note b{color:var(--green-d)}
+
+/* kickoff slides */
+.slides{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:0;counter-reset:s;max-width:760px}
+.slides>li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.slides>li:last-child{border-bottom:1px solid var(--line)}
+.slides>li::before{content:counter(s);width:34px;height:34px;border-radius:50%;border:1.5px solid var(--green);color:var(--green);display:grid;place-items:center;font-weight:700;font-size:14px}
+.slides b{display:block;font-weight:600;font-size:17px}
+.slides .d{color:var(--mute)}
+.slides ul{margin:6px 0 0;padding-left:18px;color:var(--mute)}
+.slides ul li{margin:3px 0}
+.slides ul li::marker{color:var(--green)}
+
+/* timeline */
+.datebox{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:24px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--soft);max-width:760px}
+.datebox label{font-weight:600}
+input[type=date]{font:inherit;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.datebox p{color:var(--mute);font-size:15px}
+.tl{list-style:none;padding:0;margin:26px 0 0;max-width:760px;position:relative}
+.tl::before{content:"";position:absolute;left:7px;top:12px;bottom:12px;width:2px;background:var(--line)}
+.tl li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:4px 20px;padding:12px 0 12px 34px;position:relative}
+.tl li::before{content:"";position:absolute;left:1px;top:19px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--green)}
+.tl li.key::before{background:var(--green)}
+.tl .when{font-weight:600;color:var(--green-d);font-variant-numeric:tabular-nums}
+
+/* tables */
+.tablewrap{overflow-x:auto;margin-top:24px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;padding:0 16px 10px 0;border-bottom:2px solid var(--ink)}
+td{padding:14px 16px 14px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}
+td.m{color:var(--mute)}
+
+/* rundown */
+.run{list-style:none;padding:0;margin:24px 0 0;max-width:760px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.run li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 18px;border-top:1px solid var(--line)}
+.run li:first-child{border-top:0}
+.run .n{font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.pill{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mute);border:1px solid var(--line);white-space:nowrap}
+.pill.live{background:var(--mint);color:var(--green-d);border-color:transparent}
+h3.sub{font-size:21px;font-weight:800;margin-top:40px}
+
+/* checklist */
+.check{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:8px;max-width:760px}
+.check label{display:flex;gap:14px;align-items:center;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+.check label:hover{border-color:#c9d9cf}
+.check input{width:20px;height:20px;accent-color:var(--green);flex:none;margin:0}
+.check input:checked+span{color:var(--mute);text-decoration:line-through}
+.check label:has(input:checked){background:var(--soft)}
+.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px;max-width:760px}
+.meter{flex:1;min-width:140px;height:8px;background:var(--soft);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+#count{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* templates */
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:26px}
+.file{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:16px;padding:20px;text-decoration:none;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.file:hover{border-color:var(--green);box-shadow:0 10px 28px -18px rgba(22,121,74,.5)}
+.ftype{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 9px;border-radius:6px;background:var(--mint);color:var(--green-d)}
+.file p{color:var(--mute);font-size:15px;flex:1}
+.file .go{font-weight:600;color:var(--green)}
+
+footer{border-top:1px solid var(--line);background:var(--soft)}
+footer .in{max-width:1200px;margin:0 auto;padding:28px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) var(--gut);color:var(--mute);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media(max-width:920px){
+  .hero .in{grid-template-columns:minmax(0,1fr)}
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  .side{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:5;max-height:none;overflow-x:auto;overflow-y:hidden;display:flex;gap:4px;padding:10px 0;margin:0 calc(-1 * max(20px,env(safe-area-inset-right,0px))) 0 calc(-1 * var(--gut));padding-inline:var(--gut);background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);scrollbar-width:none}
+  .side h4{display:none}
+  .side a{flex:none;margin:0;white-space:nowrap;padding:8px 14px;border-radius:999px}
+  html{scroll-padding-top:128px}
+}
+@media(max-width:600px){
+  .top .btn{display:none}
+  .facts div{padding-right:18px;margin-right:18px}
+  .facts b{font-size:24px}
+  .tl li{grid-template-columns:minmax(0,1fr)}
+  td:first-child{white-space:normal}
+}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <a class="brand" href="#top"><span class="mark" aria-hidden="true">TF</span>Teens Fest Playbook</a>
+  <a class="btn" href="#templates">Get the templates</a>
+</div></header>
+
+<div class="hero" id="top"><div class="in">
+  <div>
+    <span class="eyebrow">Camp Taconic · For group heads</span>
+    <h1>How to run Teens Fest</h1>
+    <p class="intro">The Teens' one-hour comedy show for the whole camp. It's mostly pre-recorded videos, with a few live segments and a plaque at the end. Everything group heads need is here: what to say, when to do it, and templates to start from.</p>
+    <div class="facts">
+      <div><b>60 min</b><span>show for the whole camp</span></div>
+      <div><b>8–10 days</b><span>kickoff to showtime</span></div>
+      <div><b>8–10</b><span>comedy videos</span></div>
+    </div>
+  </div>
+  <div class="flow" aria-label="The show from start to finish">
+    <h3>The show, start to finish</h3>
+    <ol>
+      <li>Walk-in music <small>Music</small></li>
+      <li>Opening sketch <small>Live</small></li>
+      <li>Hosts + videos <small>Videos</small></li>
+      <li>Camp-news segment <small>Live</small></li>
+      <li>Final videos <small>Videos</small></li>
+      <li>Thank-yous + plaque <small>Live</small></li>
+    </ol>
+  </div>
+</div></div>
+
+<div class="layout">
+<nav class="side" aria-label="Sections">
+  <h4>Plan</h4>
+  <a href="#about">The show</a><a href="#before">Before camp</a><a href="#kickoff">Kickoff talk</a><a href="#timeline">Timeline</a><a href="#jobs">Jobs</a>
+  <h4>Make</h4>
+  <a href="#videos">Videos</a>
+  <h4>Run</h4>
+  <a href="#live">Live show</a><a href="#tech">Tech</a><a href="#checklist">Show day</a>
+  <h4>Resources</h4>
+  <a href="#templates">Templates</a><a href="#tips">Tips</a>
+</nav>
+
+<main>
+<section id="about">
+  <span class="eyebrow">Plan</span>
+  <h2>What Teens Fest is</h2>
+  <p class="lead">It's a campers' show. The Teens come up with the ideas, write, act, host and build the plaque. Group heads and counselors organize, film, edit and run the tech.</p>
+  <div class="items">
+    <div><h3>A Teens tradition</h3><p>It replaced Cinocat, the 15s comedy show that ran for about 20 years. It's the Teens' last big production as campers.</p></div>
+    <div><h3>Mostly videos</h3><p>Videos can be made ahead of time, which makes the show doable in under two weeks.</p></div>
+    <div><h3>The format</h3><p>A live opening, hosts who introduce each video, 8–10 videos, a live camp-news segment, then thank-yous and the plaque.</p></div>
+    <div><h3>The audience</h3><p>About 800 people, from the youngest campers to the Directors. Everything has to be funny to them and appropriate for them.</p></div>
+  </div>
+</section>
+
+<section id="before">
+  <span class="eyebrow">Plan</span>
+  <h2>Before camp</h2>
+  <p class="lead">Get these done before the campers arrive.</p>
+  <ul class="dots">
+    <li>Meet with the Directors to confirm the show date, when the Playhouse is free, and who approves the content.</li>
+    <li>Meet with the Playhouse staff about mics, lights, the projector and video playback.</li>
+    <li>Get the kickoff presentation ready using the <a href="#templates">template</a>.</li>
+    <li>Start a running list of camp news, inside jokes and video ideas. It fills up fast once camp starts.</li>
+    <li>Plan when the Teens will work on the show (free periods, rest hour, after dinner).</li>
+  </ul>
+</section>
+
+<section id="kickoff">
+  <span class="eyebrow">Plan</span>
+  <h2>The kickoff talk</h2>
+  <p class="lead">In the first day or two of camp, get all the Teens together to introduce the show and get them excited. Keep it short, then go straight into brainstorming. Here's what each slide says.</p>
+  <ol class="slides">
+    <li><div><b>Welcome to Teens summer</b><span class="d">Get them hyped. This is their summer to lead camp.</span></div></li>
+    <li><div><b>Teens Fest: our tradition</b><span class="d">Explain what the show is and where it came from. This year's Teens get to carry it on and make it their own.</span></div></li>
+    <li><div><b>The breakdown</b><ul><li>The show is run by campers, so it needs to be simple enough for campers to pull off.</li><li>Ask them: what will make our show different from last year's?</li><li>The show will be mostly videos.</li></ul></div></li>
+    <li><div><b>What makes a show funny?</b><ul><li><strong>Know your audience.</strong> The whole camp, from the youngest campers to the staff.</li><li><strong>Make it relatable:</strong> camp life, staff everyone knows, things that happened this summer.</li><li><strong>Bring energy.</strong> Skits need emotion and personality. Commit to the bit.</li><li><strong>Mix old and new:</strong> original ideas plus formats that already work (parodies, trends, well-known shows).</li></ul></div></li>
+    <li><div><b>What the show could include</b><span class="d">Videos (most of the show), live skits, a house band, audience participation, a camp-news segment, and the plaque.</span></div></li>
+    <li><div><b>Schedule</b><ul><li>The show date, and how many days away it is.</li><li>Brainstorm days, then the deadline for scripts.</li><li>Filming and editing start as soon as a script is ready.</li><li>When they'll work on it: free periods, rest hour, after dinner.</li><li><strong>No skipping activity periods</strong> to work on the show.</li></ul></div></li>
+    <li><div><b>Let's brainstorm</b><span class="d">Throw out every idea and write them all down. Don't judge any ideas yet.</span></div></li>
+  </ol>
+</section>
+
+<section id="timeline">
+  <span class="eyebrow">Plan</span>
+  <h2>Timeline</h2>
+  <p class="lead">The show usually happens 1–2 weeks into camp, so the whole thing comes together in about 8–10 days. Enter this year's show date to fill in real dates.</p>
+  <div class="datebox">
+    <label for="showdate">Show date</label>
+    <input type="date" id="showdate">
+    <p id="calcnote">No date yet. Showing days before the show.</p>
+  </div>
+  <ol class="tl" id="tl"></ol>
+</section>
+
+<section id="jobs">
+  <span class="eyebrow">Plan</span>
+  <h2>Jobs</h2>
+  <p class="lead">Every Teen should have at least one job, and campers can have more than one.</p>
+  <div class="tablewrap"><table><thead><tr><th>Job</th><th>Who</th><th>What they do</th></tr></thead><tbody id="jobrows"></tbody></table></div>
+  <div class="note"><b>Plaque tip:</b> Get the plaque design approved by the head of wood shop early. It takes longer than anything else the campers build.</div>
+</section>
+
+<section id="videos">
+  <span class="eyebrow">Make</span>
+  <h2>Making the videos</h2>
+  <p class="lead">Videos are most of the show, so they get most of the time. Aim for 8–10 main videos, plus a few short clips if there's time.</p>
+  <div class="items">
+    <div><h3>Camp-specific is funniest</h3><p>Joke about things everyone at camp knows: staff, rules, lines, new buildings, schedule changes, what happened this summer.</p></div>
+    <div><h3>Use formats that work</h3><p>Give them a camp twist: TV and movie parodies, fake commercials, TikTok trends, "hot takes" videos, fake interviews.</p></div>
+    <div><h3>Get staff cameos</h3><p>They always get a big reaction. Ask staff early, since they're busy.</p></div>
+    <div><h3>Keep it appropriate</h3><p>It has to work for the youngest campers. Run anything about a specific staff member by them first.</p></div>
+  </div>
+  <h3 class="sub">Filming and editing</h3>
+  <ul class="dots">
+    <li>Phones are fine for filming. Shoot extra takes so there are options in the edit.</li>
+    <li>Keep videos short and cut anything that drags.</li>
+    <li>Have one person edit everything so the videos look and sound the same.</li>
+    <li>Editing takes the longest, so edit each video as soon as it's filmed.</li>
+    <li>Export every video the same way and name the files in show order (01, 02, 03...) in one folder.</li>
+    <li>Watch past shows for the format, not for ideas to copy.</li>
+  </ul>
+</section>
+
+<section id="live">
+  <span class="eyebrow">Run</span>
+  <h2>The live show</h2>
+  <p class="lead">The show runs about an hour in the Playhouse. Use this rundown as a starting point and fill in this year's videos.</p>
+  <ol class="run" id="rundown"></ol>
+  <div class="items">
+    <div><h3>Opening sketch</h3><p>A short, high-energy live sketch to kick off the show. End with the hosts welcoming everyone to Teens Fest. Cameos from staff or ex-campers help.</p></div>
+    <div><h3>Hosts</h3><p>Before each video, a line or two that sets up the joke, then "take a look!" Write every intro into the script so the hosts are never stuck on stage.</p></div>
+    <div><h3>Thank-yous and plaque</h3><p>Two campers present the plaque and thank everyone by name: Directors, Playhouse staff, wood shop, counselors, everyone in a video, and the group heads.</p></div>
+  </div>
+  <h3 class="sub">The camp-news segment</h3>
+  <p class="lead">A fake news desk, like SNL's "Weekend Update," with two anchors and slides behind them.</p>
+  <ul class="dots">
+    <li>An offstage <strong>"God Mic"</strong> voice introduces the segment and its parts.</li>
+    <li>Show a <strong>logo slide</strong> between every topic.</li>
+    <li>Every joke gets a photo or graphic on screen. The pictures do half the work.</li>
+    <li>Good topics: the weather, new buildings or rules, lines at camp, big events from the summer, staff lookalikes, or a recurring game like "Chill or Not Chill."</li>
+    <li>Write it 2–3 days before the show so the news is fresh.</li>
+  </ul>
+</section>
+
+<section id="tech">
+  <span class="eyebrow">Run</span>
+  <h2>Tech</h2>
+  <p class="lead">Plan the tech with the Playhouse staff ahead of time, and do at least one full tech run before the show.</p>
+  <div class="items" id="techitems"></div>
+</section>
+
+<section id="checklist">
+  <span class="eyebrow">Run</span>
+  <h2>Show day checklist</h2>
+  <p class="lead">Check things off as you go. Your checks are saved on this device.</p>
+  <ul class="check" id="checks"></ul>
+  <div class="bar"><div class="meter" aria-hidden="true"><i id="meter"></i></div><span id="count" aria-live="polite">0 of 11 done</span><button type="button" class="btn ghost" id="reset">Clear checks</button></div>
+</section>
+
+<section id="templates">
+  <span class="eyebrow">Resources</span>
+  <h2>Templates</h2>
+  <p class="lead">Download a template, make a copy, and fill in this year's details.</p>
+  <div class="files">
+    <a class="file" href="templates/Teens-Fest-First-Day-Presentation.pptx" download><span class="ftype">PPTX</span><h3>Kickoff presentation</h3><p>The 7 slides from the kickoff talk, ready to present. Fill in the show date and schedule.</p><span class="go">Download →</span></a>
+    <a class="file" href="templates/Teens-Fest-News-Segment-Slides.pptx" download><span class="ftype">PPTX</span><h3>Camp-news slides</h3><p>Logo slide, topic slide, photo slide, and "Chill / Not Chill" verdict slides. Duplicate as needed.</p><span class="go">Download →</span></a>
+    <a class="file" href="templates/Teens-Fest-Show-Script-Template.docx" download><span class="ftype">DOCX</span><h3>Show script</h3><p>Rundown, opening sketch, host intros, news segment and thank-yous, already formatted.</p><span class="go">Download →</span></a>
+  </div>
+</section>
+
+<section id="tips">
+  <span class="eyebrow">Resources</span>
+  <h2>Tips</h2>
+  <div class="items">
+    <div><h3>Let the campers own it</h3><p>Use their ideas, not just yours. The show is better, and the Teens care more, when it's theirs.</p></div>
+    <div><h3>Start filming early</h3><p>Editing always takes longer than you think.</p></div>
+    <div><h3>Write the news last</h3><p>So it's current on show night.</p></div>
+    <div><h3>Keep the format, change the content</h3><p>Same show structure every year, all-new videos and jokes.</p></div>
+    <div><h3>Save everything</h3><p>Scripts, slides and videos in one shared folder for next year's group heads.</p></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer><div class="in"><span>Teens Fest Playbook · Camp Taconic</span><span>For group heads and staff</span></div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+// timeline: [days before start, days before end, label, text]
+const TL=[[null,null,'Before camp','Group heads meet with the Directors and Playhouse staff, and prepare the kickoff presentation'],
+[10,8,'','Kickoff presentation and brainstorm with all the Teens'],
+[8,7,'','Keep brainstorming. Group heads and counselors pick the best ideas and build the show rundown'],
+[7,7,'','Assign jobs: hosts, news anchors, writers, actors, plaque crew'],
+[7,5,'','Campers write the video scripts, the opening and the host lines. Start filming as soon as any script is ready'],
+[7,3,'','Film and edit the videos. Start the plaque'],
+[3,2,'','Write the camp-news segment so it is current. Build the slides'],
+[2,1,'','Finish editing. Full run-through in the Playhouse with all the tech'],
+[0,0,'Show day','Set up, final tech check, show, thank-yous and plaque']];
+const fmt=d=>d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const rel=(a,b)=>a===b?`${a} day${a===1?'':'s'} before`:`${a}–${b} days before`;
+function drawTL(){
+  const v=document.getElementById('showdate').value; let show=null;
+  if(v){const [y,m,d]=v.split('-').map(Number);show=new Date(y,m-1,d);}
+  document.getElementById('calcnote').textContent=show?`Dates counted back from ${fmt(show)}.`:'No date yet. Showing days before the show.';
+  document.getElementById('tl').innerHTML=TL.map(([a,b,l,t])=>{
+    let when=l;
+    if(!l){when=rel(a,b);if(show){const s=new Date(show);s.setDate(s.getDate()-a);const e=new Date(show);e.setDate(e.getDate()-b);when=a===b?fmt(s):`${fmt(s)} – ${fmt(e)}`;}}
+    else if(l==='Show day'&&show)when=fmt(show);
+    return `<li class="${l?'key':''}"><span class="when">${esc(when)}</span><span>${esc(t)}</span></li>`;}).join('');
+}
+const sd=document.getElementById('showdate');
+sd.value=store.get('tf-date')||'';
+sd.addEventListener('change',()=>{store.set('tf-date',sd.value);drawTL();});
+drawTL();
+
+const JOBS=[['Production leads','Group heads','Run meetings, approve ideas, build the rundown, film and edit, coordinate tech'],
+['Hosts','2–3 campers','Introduce each video live from the stage'],
+['News anchors','2 campers','Run the live camp-news segment'],
+['Writers','All Teens, with counselors','Video ideas, sketches, host lines, news jokes'],
+['Actors','Campers, plus staff cameos','Star in the videos and live sketches'],
+['Plaque crew','2–4 campers good at woodworking or art','Design and build the Teens Fest plaque'],
+['Thank-you speakers','2 campers','Present the plaque and thank everyone at the end'],
+['Tech','Group head + Playhouse staff','Video playback, mics, lights, music and slide cues'],
+['Counselors','Teens counselors','Help write and film, and keep campers on task']];
+document.getElementById('jobrows').innerHTML=JOBS.map(([a,b,c])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="m">${esc(c)}</td></tr>`).join('');
+
+const RUN=[['Walk-in music while camp sits down','Music'],['Opening sketch','Live'],['Hosts welcome the camp','Live'],['First block of videos (2–3), hosts introduce each one','Videos'],['Second block of videos (2–3), hosts introduce each one','Videos'],['Camp-news segment','Live + slides'],['Last block of videos (strongest ones at the end)','Videos'],['Thank-yous and plaque','Live']];
+document.getElementById('rundown').innerHTML=RUN.map(([s,t],i)=>`<li><span class="n">${i+1}</span><span>${esc(s)}</span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
+
+const TECH=[['Videos: use VLC','Talk to Binny about how to use it. Load the videos in show order and play each one full screen.'],
+['Mics: use handheld mics','The headset mics that go around the ear don\'t work well.'],
+['Mic habits','Hold the mic close and face the audience. Mics can still be live offstage, so no side conversations near them.'],
+['God Mic','Set up one offstage mic for the announcer voice.'],
+['Slides','Put the news segment in a slideshow. One person backstage clicks along with the script.'],
+['Music','Make one playlist in show order: walk-in, walk-on songs, the ending song.'],
+['Lights','Go over the cues with the Playhouse staff: house lights down to start, lights on the hosts, dim for videos, blackout at the end.'],
+['Laptop','Plug it in, turn off notifications, and keep a backup copy of every video on a second device or USB.'],
+['Volume','Check every video\'s volume in the Playhouse during the tech run. Some will be much louder than others.']];
+document.getElementById('techitems').innerHTML=TECH.map(([h,p])=>`<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
+
+const CHECKS=['Every video exported, named in show order and loaded into VLC','Backup copy of all videos on a second device','News-segment slides finished, with every graphic','Music playlist ready','Handheld mics charged and tested, plus the God Mic','Light cues set with the Playhouse staff','Printed rundown for the hosts, the tech booth and backstage','Hosts and anchors have their scripts or note cards','Plaque finished and backstage','Thank-you list double-checked','Full run-through done in the Playhouse'];
+let done={};try{done=JSON.parse(store.get('tf-checks')||'{}')||{}}catch(e){done={}}
+const ul=document.getElementById('checks');
+ul.innerHTML=CHECKS.map((t,i)=>`<li><label><input type="checkbox" id="c${i}" ${done[i]?'checked':''}><span>${esc(t)}</span></label></li>`).join('');
+function tally(){const n=Object.values(done).filter(Boolean).length;document.getElementById('count').textContent=`${n} of ${CHECKS.length} done`;document.getElementById('meter').style.width=(n/CHECKS.length*100)+'%';}
+ul.addEventListener('change',e=>{const i=e.target.id.slice(1);done[i]=e.target.checked;store.set('tf-checks',JSON.stringify(done));tally();});
+document.getElementById('reset').addEventListener('click',()=>{done={};store.set('tf-checks','{}');ul.querySelectorAll('input').forEach(c=>c.checked=false);tally();});
+tally();
+
+// highlight the current section in the side index
+const links=[...document.querySelectorAll('.side a')];
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));const on=links.find(a=>a.classList.contains('on'));const sc=on&&on.parentElement;if(sc&&sc.scrollWidth>sc.clientWidth){const l=on.offsetLeft-sc.offsetLeft;if(l<sc.scrollLeft||l+on.offsetWidth>sc.scrollLeft+sc.clientWidth)sc.scrollTo({left:l-16,behavior:'smooth'});}}},{rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('main section').forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>
