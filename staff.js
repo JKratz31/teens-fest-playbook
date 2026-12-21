@@ -27,7 +27,7 @@ function lock(state){
   const camper = `<p class="small">Camper? <a href="${esc(BOARD_URL)}">Go to the camper board →</a></p>`;
   const cards = {
     checking: `<h3>⏳ Checking…</h3>`,
-    out: `<h3>🔐 Staff only</h3><p>For group heads and special events staff.</p><form id="pwform" class="pwform"><input type="password" name="pw" placeholder="Password" aria-label="Password" autocomplete="current-password" required><button class="btn" type="submit">Enter</button></form><p class="msg err" id="gmsg"></p>${camper}`,
+    out: `<h3>🔐 Staff only</h3><p>For Group Heads and SPEV counselors.</p><form id="pwform" class="pwform"><input type="password" name="pw" placeholder="Password" aria-label="Password" autocomplete="current-password" required><button class="btn" type="submit">Enter</button></form><p class="msg err" id="gmsg"></p>${camper}`,
     error: `<h3>⚠️ Couldn't connect</h3><p>Check your internet and reload the page.</p>`
   };
   gate.innerHTML = `<div class="gate">${cards[state]}</div>`;

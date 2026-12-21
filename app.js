@@ -21,10 +21,10 @@ addEventListener('hashchange', route);
 /* ---------- show date, countdown, timeline ---------- */
 // [days before (start), days before (end), label, headline, bullets]. Bullets are trusted HTML.
 const TL = [
-[null,null,'Before camp','💡 Fill up the idea board',['Teens, counselors, group heads and special events counselors all add ideas and reels.','Get a rough idea of what the show will include.','Talk to the video counselors about when they\'re free. Explain the show and try to get their help with around 4 videos.']],
+[null,null,'Before camp','💡 Fill up the idea board',['Teens, counselors, Group Heads and SPEV counselors all add ideas and reels.','Get a rough idea of what the show will include.','Talk to the video counselors about when they\'re free. Explain the show and try to get their help with around 4 videos.']],
 [10,10,'1st day of camp','📽️ Kickoff slides',['Pin down exactly who is on the plaque and have them start brainstorming. Work with Al and Paul in the wood shop (especially Paul).','Decide who hosts TNL and who introduces the skits and videos.']],
 [9,8,'Day 2–3','👍 Pick the ideas',['Choose which ideas to do.','Have a rough layout of the show.']],
-[7,3,'Day 3 until 2 days before','🎥 Film and edit all the videos',['Start with something easy to break the ice.','Special events counselors who used to be campers (Abby S., Jeffrey C.) work on the TNL script and slides.']],
+[7,3,'Day 3 until 2 days before','🎥 Film and edit all the videos',['Start with something easy to break the ice.','SPEV counselors who used to be campers (Abby S., Jeffrey C.) work on the TNL script and slides.']],
 [2,1,'2 days before','🎭 Practice and tech',['Practice any on-stage sketches.','Figure out the tech with Binny and the Playhouse.']],
 [0,0,'Show day','🎬 Test and run through',['Test all the tech.','Do live run-throughs with the projector and slides.','Practice the speaking parts.']]];
 const fmt = d => d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
@@ -54,12 +54,12 @@ function drawDates(){
 dateInputs.forEach(i => i.addEventListener('change', () => { store.set('tf-date', i.value); drawDates(); drawDeck(); }));
 
 /* ---------- jobs, rundown, tech ---------- */
-const JOBS = [['🎬 Production leads','Group heads or special events counselors','Lead the kickoff, pick ideas, lay out the show, run filming'],
+const JOBS = [['🎬 Production leads','Group Heads or SPEV counselors','Lead the kickoff, pick ideas, lay out the show, run filming'],
 ['🪵 Plaque crew','Around 5 campers','Design and build the plaque with Al and Paul in the wood shop (especially Paul)'],
 ['🎭 Opening script','A few campers','Write the opening sketch and act it out live'],
 ['🎤 Video hosts','2 campers','Come on stage and introduce each set of videos'],
 ['📰 TNL anchors','2 campers','Host Teens Night Live'],
-['✍️ TNL writers','Special events counselors who used to be campers (Abby S., Jeffrey C.)','Write the TNL script and make the slides'],
+['✍️ TNL writers','SPEV counselors who used to be campers (Abby S., Jeffrey C.)','Write the TNL script and make the slides'],
 ['🙏 Thank-you speakers','2 campers','Read the thank-yous when the plaque comes out'],
 ['🎛️ Tech','Group head + Playhouse staff','One person running slides on the projector, one in the booth on microphones and lights, one on the God Mic'],
 ['✂️ Editors','Whoever is good at editing, plus the video staff','Ask around to find your editors. Kratz and Jaffee can edit some things. Counselors usually know TikTok-style short videos, so work with the video staff on the longer ones']];
