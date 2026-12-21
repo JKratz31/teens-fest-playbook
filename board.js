@@ -15,7 +15,8 @@ let name = store.get('tf-name') || '';
 let items = [];        // every post, both kinds
 let unsub = null;
 let state = 'idle';    // idle | loading | ok | denied | error
-const sortBy = {idea:'top', reel:'new'};
+const sortBy = {idea:'top', reel:'new', feed:'new'};
+let show = 'all';      // camper feed filter: all | idea | reel
 const snapMode = {reel:false};
 const boards = [...document.querySelectorAll('.board')];
 
@@ -71,6 +72,20 @@ function render(el){
   const compose = kind === 'idea'
     ? `<form class="compose" data-act="post"><label for="t-idea"><b>✍️ New idea</b></label><textarea id="t-idea" name="text" maxlength="500" placeholder="e.g. A fake cooking show where the chef only uses dining hall food" required></textarea><div class="row"><button class="btn" type="submit">Post idea</button></div><p class="msg"></p></form>`
     : `<form class="compose" data-act="post"><label for="u-reel"><b>🔗 Add a reel</b></label><input type="url" id="u-reel" name="url" maxlength="400" placeholder="Paste an Instagram, TikTok or YouTube link" required><div class="row"><input type="text" name="text" id="t-reel" maxlength="200" placeholder="Why it's funny or how we'd use it (optional)"><button class="btn" type="submit">Add reel</button></div><p class="msg"></p></form>`;
+  // camper board: one form for ideas and links, and one mixed feed
+  if(kind === 'post'){
+    el.innerHTML = who + `<form class="compose" data-act="post"><label for="t-post"><b>💡 What's your idea?</b></label><textarea id="t-post" name="text" maxlength="500" placeholder="e.g. A fake cooking show where the chef only uses dining hall food"></textarea><label for="u-post"><b>🔗 Got a reel or video for it?</b> <span style="color:var(--mute)">(optional)</span></label><input type="url" id="u-post" name="url" maxlength="400" placeholder="Paste an Instagram, TikTok or YouTube link"><button class="btn" type="submit">Send it in</button><p class="msg" role="status"></p></form>`;
+    return;
+  }
+  if(kind === 'feed'){
+    const list = sorted(items.filter(i => show === 'all' || i.kind === show), 'feed');
+    const chip = (k,l) => `<button type="button" data-show="${k}" class="${show===k?'on':''}" aria-pressed="${show===k}">${l}</button>`;
+    const bar = `<div class="sort" role="group" aria-label="Filter" style="flex-wrap:wrap;margin-top:0">${chip('all','Everything')}${chip('idea','💡 Ideas')}${chip('reel','📱 Reels')}<button type="button" data-sort="${sortBy.feed==='top'?'new':'top'}" style="margin-left:auto">${sortBy.feed==='top'?'🔥 Top first':'🕒 New first'}</button></div>`;
+    el.innerHTML = bar + (list.length
+      ? `<ul class="mixed">${list.map(i => i.kind === 'idea' ? ideaHTML(i) : `<li>${reelHTML(i)}</li>`).join('')}</ul>`
+      : '<div class="empty">Nothing here yet. <a href="#post">Post the first one!</a></div>');
+    return;
+  }
   const mine = items.filter(i => i.kind === kind);
   const sortbar = `<div class="sort" role="group" aria-label="Sort"><button type="button" data-sort="top" class="${sortBy[kind]==='top'?'on':''}">🔥 Top</button><button type="button" data-sort="new" class="${sortBy[kind]==='new'?'on':''}">🕒 New</button>${kind==='reel' ? `<button type="button" data-act="snap" class="${snapMode.reel?'on':''}">📱 Scroll mode</button>` : ''}<span style="align-self:center;color:var(--mute);font-size:14px;margin-left:6px">${mine.length} ${kind==='idea' ? (mine.length===1?'idea':'ideas') : (mine.length===1?'reel':'reels')}</span></div>`;
   const list = sorted(mine, kind);
@@ -111,21 +126,26 @@ function updateCounts(){
 document.addEventListener('submit', async e => {
   const f = e.target.closest('.board form'); if(!f) return;
   e.preventDefault();
-  const el = f.closest('.board'), kind = el.dataset.kind;
+  const el = f.closest('.board'); let kind = el.dataset.kind;
   if(f.dataset.act === 'code'){
     code = f.code.value.trim().replace(/\s+/g,''); if(!code) return;
     store.set('tf-code', code); connect(); return;
   }
   const msg = f.querySelector('.msg'), btn = f.querySelector('button[type=submit]');
-  const text = (f.text?.value || '').trim();
-  const url = (f.url?.value || '').trim();
+  let text = (f.text?.value || '').trim();
+  let url = (f.url?.value || '').trim();
+  if(kind === 'post'){
+    if(!url && /^https?:\/\/\S+$/.test(text)){ url = text; text = ''; }   // link pasted in the idea box
+    if(!text && !url){ msg.className = 'msg err'; msg.textContent = 'Type an idea or paste a link first.'; return; }
+    kind = url ? 'reel' : 'idea';
+  }
   if(kind === 'reel'){
     try { const u = new URL(url); if(!/^https?:$/.test(u.protocol)) throw 0; } catch(_) { msg.textContent = 'That doesn\'t look like a link. Copy it from the app\'s Share button.'; msg.className = 'msg err'; return; }
   }
   btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Posting…';
   try {
-    await addDoc(collection(db, 'boards', code, 'items'), {kind, text: text.slice(0, kind==='idea'?500:200), url: kind==='reel' ? url : '', name: name.slice(0,40), up:0, down:0, status:'pending', created: serverTimestamp()});
-    f.reset(); msg.textContent = STAFF ? '✅ Sent! Approve it on the Approve page.' : '✅ Sent! It shows up here once a group head approves it.';
+    await addDoc(collection(db, 'boards', code, 'items'), {kind, text: text.slice(0, 500), url: kind==='reel' ? url : '', name: name.slice(0,40), up:0, down:0, status:'pending', created: serverTimestamp()});
+    f.reset(); msg.textContent = STAFF ? '✅ Sent! Approve it on the Approve page.' : '✅ Sent! It shows up in Scroll & vote once a group head approves it.';
   } catch(err) {
     msg.className = 'msg err'; msg.textContent = 'Couldn\'t post that. Check your internet and try again.';
   } finally { btn.disabled = false; }
@@ -134,6 +154,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('.board button'); if(!b) return;
   const el = b.closest('.board'), kind = el.dataset.kind;
+  if(b.dataset.show){ show = b.dataset.show; render(el); return; }
   if(b.dataset.sort){ sortBy[kind] = b.dataset.sort; render(el); return; }
   if(b.dataset.act === 'snap'){ snapMode.reel = !snapMode.reel; render(el); return; }
   if(b.dataset.act === 'logout'){ code = null; store.set('tf-code', null); connect(); return; }

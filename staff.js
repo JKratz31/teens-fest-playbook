@@ -69,6 +69,7 @@ async function enter(u){
   $('#acct').innerHTML = `${u.isAnonymous ? '🔓 Staff' : esc(u.email)} · <button type="button" data-signout>Lock site</button>`;
   if(code) document.dispatchEvent(new CustomEvent('tf:staffcode', {detail: code}));
   drawShare(); watchItems(); watchPeople(); load2026();
+  loadExtra().then(x => document.dispatchEvent(new CustomEvent('tf:names', {detail: x.names || {}})));
 }
 
 /* ---------- share with campers ---------- */
@@ -165,6 +166,21 @@ function scriptHTML(paras){
     return `<p class="${p.a}${p.h ? ' hd' : ''}">${html}</p>`;
   }).join('');
 }
+// No camper names here: this file is public.
+const RUN26 = [
+  ['🎵','Walk-in music while camp sits down','Run-Around (Blues Traveler) · No Roots (Alice Merton) · Ain\'t It Fun (Paramore) · Houdini (Dua Lipa) · Tongue Tied (GROUPLOVE)','Music'],
+  ['🎭','Opening sketch: who\'s running the show?','Ends with everyone: "Live from Camp Taconic… it\'s the first annual Teens Fest!!"','Live'],
+  ['🎞️','Videos','Two campers come on stage and introduce each set of videos','Videos'],
+  ['🎵','Music while TNL sets up','From the playlist','Music'],
+  ['📰','Teens Night Live (TNL)','Two campers host. They walk on to "Rein Me In" (Sam Fender, Olivia Dean). Includes the 4th of July and World Cup videos. Ends with "Training Season" (Dua Lipa), lights go black.','Live + slides'],
+  ['🎞️','More videos','The same two campers introduce them','Videos'],
+  ['🪵','The plaque and thank-yous','The plaque comes out to music, then two campers read the thank-yous','Live']
+];
+// private/extra holds one JSON string: {thanks:[{n,t}], vimeo:"password hint", names:{wood,tnl,edit}}
+let extraP = null;
+function loadExtra(){
+  return extraP ||= getDoc(doc(db, 'private', 'extra')).then(s => s.exists() ? JSON.parse(s.data().json) : {}).catch(() => { extraP = null; return {}; });
+}
 async function load2026(){
   const el = $('#y2026'); if(!el) return;
   let d = null;
@@ -175,9 +191,10 @@ async function load2026(){
       : '<div class="empty">The 2026 files aren\'t uploaded yet.</div>';
     return;
   }
-  const run = d.rundown.map(({e,s,sub,t},i) => `<li><span class="n">${i+1}</span><span aria-hidden="true">${e}</span><span>${esc(s)}<small>${esc(sub)}</small></span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
+  const extra = await loadExtra();
+  const run = RUN26.map(([e,s,sub,t],i) => `<li><span class="n">${i+1}</span><span aria-hidden="true">${e}</span><span>${esc(s)}<small>${esc(sub)}</small></span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
   el.innerHTML = `
-  <div class="block video"><iframe src="https://player.vimeo.com/video/1212948434?dnt=1" title="Teens Fest 2026 final edit" allow="fullscreen; picture-in-picture" loading="lazy"></iframe></div>
+  <div class="block watch"><a class="btn" href="https://vimeo.com/1212948434" target="_blank" rel="noopener">▶️ Watch the full show on Vimeo</a>${extra.vimeo ? `<p>🔑 ${esc(extra.vimeo)}</p>` : ''}</div>
   <div class="block"><h3>📋 The rundown we ran</h3><ol class="run">${run}</ol></div>
   <div class="block"><h3>🎵 The playlist</h3>
     <div class="two"><iframe class="spotify" src="https://open.spotify.com/embed/playlist/5TMMhce4hcDkNaIgDRy3Js" title="Teens Fest playlist on Spotify" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture"></iframe>
@@ -186,6 +203,7 @@ async function load2026(){
   <div class="block"><h3>📝 The scripts</h3>
     <details class="script"><summary>🎭 Opening sketch</summary><div class="doc">${scriptHTML(d.opening)}</div></details>
     <details class="script"><summary>📰 Teens Night Live (TNL)</summary><div class="doc">${scriptHTML(d.tnl)}</div></details>
+    ${extra.thanks ? `<details class="script"><summary>🙏 Thank-you speech</summary><div class="doc">${extra.thanks.map(l => `<p class="center"><b>${esc(l.n)}:</b> ${esc(l.t)}</p>`).join('<div class="gap"></div>')}</div></details>` : ''}
   </div>
   <div class="block"><h3>⬇️ Download the 2026 files</h3><div class="files">
     <a class="file" href="${fileURL(d.openingDocx, DOCX)}" download="Opening Script - First Annual Teens Fest.docx"><span class="e">🎭</span><h3>Opening script</h3><p>The Word file we used.</p><span class="go">Download .docx</span></a>
