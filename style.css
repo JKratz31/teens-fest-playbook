@@ -53,7 +53,7 @@ input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:0;borde
 .hero{background:var(--soft);border-bottom:1px solid var(--line)}
 .hero .wrap{padding-block:clamp(36px,6vw,72px) clamp(32px,5vw,56px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
 .eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
-.hero h1{font-size:clamp(38px,6vw,64px);font-weight:800;margin:10px 0 16px}
+.hero h1{font-size:clamp(60px,10vw,116px);font-weight:800;line-height:.95;letter-spacing:-.03em;margin:12px 0 10px}
 .hero p{font-size:18.5px;color:var(--mute);max-width:52ch}
 .hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .countdown{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:22px 24px;box-shadow:0 14px 34px -22px rgba(19,36,27,.25)}
@@ -439,7 +439,7 @@ details.script summary::-webkit-details-marker{display:none}
   .btn.big{width:100%}
 }
 @media(max-width:480px){.top nav{gap:4px}.top nav a{padding:0 9px;font-size:13.5px}}
-@media(max-width:480px){.top .brand{font-size:0;gap:0}.camper .top .brand{font-size:18px;gap:10px}.switch a{flex-direction:column;font-size:14.5px}}
+@media(max-width:480px){.top .brand{font-size:0;gap:0}body:not(.camper) .top .brand .name{display:none}.camper .top .brand{font-size:18px;gap:10px}.switch a{flex-direction:column;font-size:14.5px}}
 #sheet{display:none}
 @media print{
   body>*:not(#sheet){display:none!important}
@@ -519,7 +519,8 @@ details.script summary::-webkit-details-marker{display:none}
 .gated .board{margin-top:0!important}
 .enter{display:grid;gap:12px;width:min(100%,340px);margin:clamp(24px,10vh,110px) auto 0;text-align:center}
 .enter img{margin:0 auto}
-.enter h1{font-size:32px;margin-bottom:10px}
+.enter h1,.signin .gate h1{font-size:clamp(52px,15vw,64px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.enter .tagline{margin-bottom:10px}
 .enter input{width:100%;min-height:54px;font-size:17px;text-align:center;border-radius:14px}
 .enter .btn{min-height:54px;font-size:18px}
 .enter .msg{margin:0}
@@ -529,3 +530,9 @@ details.script summary::-webkit-details-marker{display:none}
 .reel .frame.instagram{aspect-ratio:auto;height:0;padding-bottom:calc(125% + 54px);overflow:hidden}
 .reel .frame.youtube,.reel .frame.tiktok{overflow:hidden}
 .reel small a{color:inherit}
+
+/* the name, with what it stands for under it */
+.brand .name{display:grid;line-height:1.1}
+.brand small{font-family:var(--body,inherit);font-size:12px;font-weight:600;color:var(--mute)}
+.hero p.tagline,.enter .tagline,.signin .gate .tagline{margin:0;font-family:var(--display);font-weight:600;color:var(--green,#15803d);font-size:20px}
+.hero p.tagline{font-size:clamp(24px,3.4vw,36px);line-height:1.15;margin-bottom:16px}

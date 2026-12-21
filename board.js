@@ -55,7 +55,7 @@ function render(el){
   if(STAFF && state === 'idle'){ el.innerHTML = '<div class="empty">Loading the board…</div>'; return; }
   if(!STAFF && (state === 'idle' || state === 'denied' || !name)){
     const need = state === 'idle' || state === 'denied', bad = state === 'denied';
-    el.innerHTML = `<form data-act="code" class="enter"><img src="../images/logo.svg" alt="" width="96" height="96"><h1>Teens Fest</h1>
+    el.innerHTML = `<form data-act="code" class="enter"><img src="../images/logo.svg" alt="" width="96" height="96"><h1>Teens Fest</h1><p class="tagline">Teens Film Festival</p>
       <input type="text" name="who" maxlength="40" placeholder="First and last name" aria-label="First and last name" autocomplete="name" autocapitalize="words" value="${esc(name)}" required>
       ${need ? `<input type="password" name="code" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="characters" ${bad ? 'aria-invalid="true"' : ''} required>` : ''}
       <p class="msg err" role="alert" ${bad ? '' : 'hidden'}>Wrong password. Ask your group head.</p>
