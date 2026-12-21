@@ -78,7 +78,7 @@ const TECH = [
   ['🎵','Give the booth the playlist',['Send <a href="https://open.spotify.com/playlist/5TMMhce4hcDkNaIgDRy3Js" target="_blank" rel="noopener">the Spotify playlist</a> to the person running sound.','It plays at walk-in, while TNL sets up, and when the plaque comes out.']],
   ['🔊','God Mic',['One offstage mic for the announcer voice.']]]],
 ['📋 Rundown for the booth',[
-  ['🖨️','Print a rundown for everyone in the booth',['Write on the paper exactly when they need to do something, and highlight it:','🎵 when to play music','🎤 when mics are used, and which ones','💡 when lights go on and off','<a href="#templates">See the rundown we used in 2026 →</a>']]]],
+  ['🖨️','Print a rundown for everyone in the booth',['Write on the paper exactly when they need to do something, and highlight it:','🎵 when to play music','🎤 when mics are used, and which ones','💡 when lights go on and off','<a href="#y2026">See the rundown we used in 2026 →</a>']]]],
 ['📽️ Videos and TNL slides person',[
   ['👆','Practice the clicking',['Run TNL with the anchors so you know when to click each slide.','Practice switching between the videos and the slides.']],
   ['📽️','Practice the projector',['Practice turning it on and off before the show.']]]]];

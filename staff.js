@@ -227,7 +227,7 @@ function drawFiles(d, x){
     file('🙏','Thank-you speech','The exact speech.', 'files/Thank-Yous-2026.docx', 'Thank Yous - 2026.docx')
   ].filter(Boolean).join('');
   document.querySelectorAll('[data-files26]').forEach(el => { el.innerHTML = h; });
-  document.querySelectorAll('[data-deck]').forEach(el => { el.innerHTML = (deck ? `<a class="btn" href="${esc(deck.view)}" target="_blank" rel="noopener">📽️ See last year's TNL slides</a><a class="btn ghost" href="${esc(deck.download)}" target="_blank" rel="noopener">⬇️ Download PowerPoint</a>` : '') + '<a class="btn ghost" href="#templates">📰 TNL script</a>'; });
+  document.querySelectorAll('[data-deck]').forEach(el => { el.innerHTML = (deck ? `<a class="btn" href="${esc(deck.view)}" target="_blank" rel="noopener">📽️ See last year's TNL slides</a><a class="btn ghost" href="${esc(deck.download)}" target="_blank" rel="noopener">⬇️ Download PowerPoint</a>` : '') + '<a class="btn ghost" href="#y2026">📰 TNL script</a>'; });
   if(LOCAL && !x.deck) document.querySelectorAll('[data-files26]').forEach(el => el.insertAdjacentHTML('beforebegin', '<div class="note" style="margin-bottom:14px"><button type="button" class="btn" data-upextra>⬆️ Sign in as Jordan and add the TNL PowerPoint</button><p class="msg"></p></div>'));
 }
 // Localhost only: Jordan signs in with Google (owner) and private/extra.json goes to the database.
