@@ -51,7 +51,7 @@ function render(el){
   if(STAFF && state === 'idle'){ el.innerHTML = '<div class="empty">Loading the board…</div>'; return; }
   if(!STAFF && (state === 'idle' || state === 'denied' || !name)){
     const need = state === 'idle' || state === 'denied';
-    el.innerHTML = `<div class="gate"><h3>👋 ${need ? 'Welcome! Who are you?' : 'What\'s your name?'}</h3><p class="lead" style="font-size:16px">Your name shows on what you post. You only do this once on each device.</p>
+    el.innerHTML = `<div class="gate"><h3>👋 ${need ? 'Welcome! Who are you?' : 'What\'s your name?'}</h3><p class="lead" style="font-size:16px">Use your real name. It shows on everything you post, and you can't change it after this.</p>
       <form data-act="code" class="join"><label>Your name<input type="text" name="who" maxlength="40" placeholder="First name and last initial" autocomplete="off" value="${esc(name)}" required></label>${need ? `<label>Camp code<input type="password" name="code" placeholder="Ask your group head" autocomplete="off" inputmode="numeric" required></label>` : ''}<button class="btn" type="submit">Open the board</button></form>
       <p class="msg ${state==='denied'?'err':''}">${state==='denied' ? "That code didn't work. Check it with your group head." : ''}</p></div>`;
     return;
@@ -59,7 +59,7 @@ function render(el){
   if(state === 'loading'){ el.innerHTML = '<div class="empty">Loading the board…</div>'; return; }
   if(state === 'error'){ el.innerHTML = '<div class="empty">⚠️ Couldn\'t reach the board. Check your internet and reload the page.</div>'; return; }
 
-  const who = `<div class="who">${name ? `Posting as <b>${esc(name)}</b>` : 'Posting without a name'} <button type="button" data-act="name">${name ? 'Change name' : 'Add your name'}</button>${STAFF ? '' : ' · <button type="button" data-act="logout">Log out</button>'}</div>`;
+  const who = `<div class="who">${name ? `Posting as <b>${esc(name)}</b>` : 'Posting without a name'} ${STAFF ? `<button type="button" data-act="name">${name ? 'Change name' : 'Add your name'}</button>` : '<button type="button" data-act="logout">Log out</button>'}</div>`;
   const compose = kind === 'idea'
     ? `<form class="compose" data-act="post"><label for="t-idea"><b>✍️ New idea</b></label><textarea id="t-idea" name="text" maxlength="500" placeholder="e.g. A fake cooking show where the chef only uses dining hall food" required></textarea><div class="row"><button class="btn" type="submit">Post idea</button></div><p class="msg"></p></form>`
     : `<form class="compose" data-act="post"><label for="u-reel"><b>🔗 Add a reel</b></label><input type="url" id="u-reel" name="url" maxlength="400" placeholder="Paste an Instagram, TikTok or YouTube link" required><div class="row"><input type="text" name="text" id="t-reel" maxlength="200" placeholder="Why it's funny or how we'd use it (optional)"><button class="btn" type="submit">Add reel</button></div><p class="msg"></p></form>`;
@@ -186,8 +186,8 @@ document.addEventListener('click', async e => {
   if(b.dataset.show){ show = b.dataset.show; render(el); return; }
   if(b.dataset.sort){ sortBy[kind] = b.dataset.sort; render(el); return; }
   if(b.dataset.act === 'snap'){ snapMode.reel = !snapMode.reel; render(el); return; }
-  if(b.dataset.act === 'logout'){ code = null; store.set('tf-code', null); connect(); return; }
-  if(b.dataset.act === 'name'){
+  if(b.dataset.act === 'logout'){ code = null; name = ''; store.set('tf-code', null); store.set('tf-name', null); connect(); return; }
+  if(b.dataset.act === 'name' && STAFF){
     const who = b.closest('.who');
     who.innerHTML = `<form data-act="setname" style="display:flex;gap:8px;flex-wrap:wrap;width:100%"><input type="text" id="name-${kind}" maxlength="40" placeholder="Your first name" value="${esc(name)}" style="flex:1;min-width:160px"><button class="btn" type="button" data-act="savename">Save</button></form>`;
     who.querySelector('input').focus(); return;
