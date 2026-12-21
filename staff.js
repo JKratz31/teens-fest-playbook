@@ -4,7 +4,7 @@
 // The 2026 scripts and the camp code live in Firestore 'private/*', readable only by staff,
 // so names from the real show never go into this public repo.
 import { app, db, esc, siteName, ago, tm } from './fb.js';
-import { getAuth, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const OWNER = 'jtkratz31@yahoo.com';
@@ -168,15 +168,15 @@ function scriptHTML(paras){
 }
 // No camper names here: this file is public.
 const RUN26 = [
-  ['🎵','Walk-in music while camp sits down','Run-Around (Blues Traveler) · No Roots (Alice Merton) · Ain\'t It Fun (Paramore) · Houdini (Dua Lipa) · Tongue Tied (GROUPLOVE)','Music'],
+  ['🎵','Walk-in music while camp sits down','Run-Around (Blues Traveler) · No Roots (Alice Merton) · Ain\'t It Fun (Paramore) · Houdini (Dua Lipa)','Music'],
   ['🎭','Opening sketch: who\'s running the show?','Ends with everyone: "Live from Camp Taconic… it\'s the first annual Teens Fest!!"','Live'],
-  ['🎞️','Videos','Two campers come on stage and introduce each set of videos','Videos'],
-  ['🎵','Music while TNL sets up','From the playlist','Music'],
-  ['📰','Teens Night Live (TNL)','Two campers host. They walk on to "Rein Me In" (Sam Fender, Olivia Dean). Includes the 4th of July and World Cup videos. Ends with "Training Season" (Dua Lipa), lights go black.','Live + slides'],
-  ['🎞️','More videos','The same two campers introduce them','Videos'],
-  ['🪵','The plaque and thank-yous','The plaque comes out to music, then two campers read the thank-yous','Live']
+  ['🎞️','First videos','Friends intro, then two campers come on stage and introduce each set: things that give you aura, phone call stereotypes, hot takes, Breakout, and more','Videos'],
+  ['📰','Teens Night Live (TNL)','Two campers host. They walk on to "Rein Me In" (Sam Fender, Olivia Dean). Ends with "Training Season" (Dua Lipa), lights go black.','Live + slides'],
+  ['🎞️','More videos','Alexa commercial, a "doom scroll" of short reels, Love Island, Bunk Moms. Same two campers introduce them.','Videos'],
+  ['🪵','The plaque and thank-yous','The plaque comes out to "Tongue Tied" (GROUPLOVE), then two campers read the thank-yous','Live']
 ];
-// private/extra holds one JSON string: {thanks:[{n,t}], vimeo:"password hint", names:{wood,tnl,edit}}
+// private/extra holds one JSON string: {thanks:[{n,t}], thanksDocx, rundown:[lines], rundownDocx,
+// deck:{view,download}, vimeo:"password hint", names:{wood,tnl,edit}}
 let extraP = null;
 function loadExtra(){
   return extraP ||= getDoc(doc(db, 'private', 'extra')).then(s => s.exists() ? JSON.parse(s.data().json) : {}).catch(() => { extraP = null; return {}; });
@@ -200,17 +200,43 @@ async function load2026(){
     <div class="two"><iframe class="spotify" src="https://open.spotify.com/embed/playlist/5TMMhce4hcDkNaIgDRy3Js" title="Teens Fest playlist on Spotify" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture"></iframe>
     <div class="cards one"><div class="card"><span class="e">🚶</span><div><b>Walk-in</b><p>While camp comes into the Playhouse.</p></div></div><div class="card"><span class="e">🔧</span><div><b>TNL setup</b><p>Between the videos and the news desk.</p></div></div><div class="card"><span class="e">🪵</span><div><b>Plaque</b><p>While the plaque comes out at the end.</p></div></div></div></div>
   </div>
-  <div class="block"><h3>📝 The scripts</h3>
+  <div class="block"><h3>📝 The rundown paper and scripts</h3>
+    ${extra.rundown ? `<details class="script"><summary>📋 Show rundown we gave the booth</summary><div class="doc">${extra.rundown.map(l => !l ? '<div class="gap"></div>' : /^\[/.test(l) ? `<p><mark>${esc(l)}</mark></p>` : `<p>${esc(l).replace(/^([^:]{2,12}:)/, '<b>$1</b>')}</p>`).join('')}</div></details>` : ''}
     <details class="script"><summary>🎭 Opening sketch</summary><div class="doc">${scriptHTML(d.opening)}</div></details>
     <details class="script"><summary>📰 Teens Night Live (TNL)</summary><div class="doc">${scriptHTML(d.tnl)}</div></details>
     ${extra.thanks ? `<details class="script"><summary>🙏 Thank-you speech</summary><div class="doc">${extra.thanks.map(l => `<p class="center"><b>${esc(l.n)}:</b> ${esc(l.t)}</p>`).join('<div class="gap"></div>')}</div></details>` : ''}
   </div>
-  <div class="block"><h3>⬇️ Download the 2026 files</h3><div class="files">
-    <a class="file" href="${fileURL(d.openingDocx, DOCX)}" download="Opening Script - First Annual Teens Fest.docx"><span class="e">🎭</span><h3>Opening script</h3><p>The Word file we used.</p><span class="go">Download .docx</span></a>
-    <a class="file" href="${fileURL(d.tnlDocx, DOCX)}" download="TNL Script - 2026.docx"><span class="e">📰</span><h3>TNL script</h3><p>The Word file we used.</p><span class="go">Download .docx</span></a>
-    <a class="file" href="templates/Teens-Fest-News-Segment-Slides.pptx" download><span class="e">📽️</span><h3>TNL slides</h3><p>The PowerPoint behind the news desk.</p><span class="go">Download .pptx</span></a>
-  </div></div>`;
+  <div class="block"><h3>⬇️ The 2026 files</h3><div class="files" data-files26></div></div>`;
+  drawFiles(d, extra);
 }
+// The exact 2026 files. They have real names in them, so they come from the private database.
+function drawFiles(d, x){
+  const file = (e,t,p,href,name) => `<a class="file" href="${esc(href)}" ${name ? `download="${esc(name)}"` : 'target="_blank" rel="noopener"'}><span class="e">${e}</span><h3>${t}</h3><p>${p}</p><span class="go">${name ? 'Download .docx' : 'Download .pptx'}</span></a>`;
+  const deck = /^https:\/\/docs\.google\.com\//.test(x.deck?.view || '') ? x.deck : null;
+  const h = [
+    x.rundownDocx && file('📋','Show rundown','The paper we gave the booth: every video, song and intro in order.', fileURL(x.rundownDocx, DOCX), 'Show Rundown - Teens Fest 2026.docx'),
+    deck && file('📽️','TNL PowerPoint','The real 44 slides from the show. Big file, so give it a minute.', deck.download),
+    file('📰','TNL script','The exact script.', fileURL(d.tnlDocx, DOCX), 'TNL Script - 2026.docx'),
+    file('🎭','Opening script','The exact script.', fileURL(d.openingDocx, DOCX), 'Opening Script - First Annual Teens Fest.docx'),
+    x.thanksDocx && file('🙏','Thank-you speech','The exact speech.', fileURL(x.thanksDocx, DOCX), 'Thank Yous - 2026.docx')
+  ].filter(Boolean).join('');
+  document.querySelectorAll('[data-files26]').forEach(el => { el.innerHTML = h; });
+  document.querySelectorAll('[data-deck]').forEach(el => { el.innerHTML = (deck ? `<a class="btn" href="${esc(deck.view)}" target="_blank" rel="noopener">📽️ See last year's TNL slides</a><a class="btn ghost" href="${esc(deck.download)}" target="_blank" rel="noopener">⬇️ Download PowerPoint</a>` : '') + '<a class="btn ghost" href="#templates">📰 TNL script</a>'; });
+  if(LOCAL && !x.deck) document.querySelectorAll('[data-files26]').forEach(el => el.insertAdjacentHTML('beforebegin', '<div class="note" style="margin-bottom:14px"><button type="button" class="btn" data-upextra>⬆️ Sign in as Jordan and upload the rest</button><p class="msg"></p></div>'));
+}
+// Localhost only: Jordan signs in with Google (owner) and private/extra.json goes to the database.
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-upextra]'); if(!b) return;
+  const msg = b.nextElementSibling; b.disabled = true; entering = true; msg.textContent = 'Waiting for Google sign-in…';
+  try {
+    if((auth.currentUser?.email || '').toLowerCase() !== OWNER) await signInWithPopup(auth, new GoogleAuthProvider());
+    msg.textContent = 'Uploading…';
+    const json = await (await fetch('private/extra.json', {cache: 'no-store'})).text();
+    JSON.parse(json);
+    await setDoc(doc(db, 'private', 'extra'), {json});
+    location.reload();
+  } catch(err){ b.disabled = false; entering = false; msg.className = 'msg err'; msg.textContent = 'Upload failed: ' + (err.code || err.message); }
+});
 // One-time upload of the 2026 files from the gitignored private/2026.json (owner, on localhost only).
 document.addEventListener('click', async e => {
   if(e.target.id !== 'seed') return;

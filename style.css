@@ -295,3 +295,16 @@ details.script summary::-webkit-details-marker{display:none}
 .switch a.on{color:#fff}
 .slide .grid:has(> :nth-child(5)){grid-template-columns:repeat(3,1fr);gap:1.4cqw 1.6cqw}
 .camper .who{gap:4px;font-size:14px}
+
+/* plaque goal banner, tech lists, TNL deck buttons */
+.goal{display:flex;gap:20px;align-items:center;background:var(--green-d);color:#fff;border-radius:20px;padding:26px 28px}
+.goal>span{font-size:52px;line-height:1}
+.goal h3{color:#fff;font-size:clamp(26px,4.5vw,40px);line-height:1.12;margin:0 0 6px}
+.goal p{margin:0;font-size:17px;opacity:.9}
+.tight{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:15px}
+.tight li{margin:3px 0}
+#techitems .mini{margin-top:26px}
+#techitems .mini:first-child{margin-top:0}
+.deckbtns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 22px}
+.deckbtns:empty{display:none}
+.doc mark{background:#fff3a6;padding:1px 5px;border-radius:4px;font-weight:600}

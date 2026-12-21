@@ -76,16 +76,24 @@ $('#jobrows').innerHTML = JOBS.map(([a,b,c]) => `<tr><td>${a}</td><td>${b}</td><
 const RUN = [['🎵','Walk-in music while camp sits down','Playlist'],['🎭','Opening sketch (ends with "Live from Camp Taconic… it\'s Teens Fest!")','Live'],['🎞️','Videos (two campers come on stage and introduce each set)','Videos'],['🎵','Music while the news desk sets up','Playlist'],['📰','Teens Night Live (TNL), hosted by two campers','Live + slides'],['🎞️','More videos, same two campers introduce them (save the best for last)','Videos'],['🪵','The plaque comes out to music, then two campers read the thank-yous','Live']];
 $('#rundown').innerHTML = RUN.map(([e,s,t],i) => `<li><span class="n">${i+1}</span><span aria-hidden="true">${e}</span><span>${esc(s)}</span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
 
-const TECH = [['▶️','Videos: use VLC','Talk to Binny about how to use it. Load the videos in show order and play each one full screen.'],
-['🎤','Handheld mics','The headset mics that go around the ear don\'t work well.'],
-['🔊','God Mic','One offstage mic for the announcer voice.'],
-['🎵','Music','<a href="https://open.spotify.com/playlist/5TMMhce4hcDkNaIgDRy3Js" target="_blank" rel="noopener">The Teens Fest playlist</a> plays at walk-in, while TNL sets up, and when the plaque comes out.'],
-['🖼️','Slides','The TNL slides. One person backstage clicks along with the script.'],
-['💡','Lights','Go over the cues with the Playhouse staff.']];
-$('#techitems').innerHTML = TECH.map(([e,h,p]) => `<div class="card"><span class="e">${e}</span><div><b>${esc(h)}</b><p>${p.includes('<a ') ? p : esc(p)}</p></div></div>`).join('');
+// [emoji, heading, [bullets]] in groups. Bullets are trusted HTML.
+const TECH = [
+['🎞️ Videos',[
+  ['💾','Download every video to the show computer',['Use the same computer you will use for the real show.','Don\'t play them from Google Drive. If the wifi drops, the show stops.']],
+  ['▶️','Play them with VLC',['Ask Binny how to use VLC to put the videos in order.','Play the whole list once on the show computer to check it.']]]],
+['🎤 Sound',[
+  ['🎤','Use handheld mics',['Don\'t use the headsets. They don\'t work.']],
+  ['🎵','Give the booth the playlist',['Send <a href="https://open.spotify.com/playlist/5TMMhce4hcDkNaIgDRy3Js" target="_blank" rel="noopener">the Spotify playlist</a> to the person running sound.','It plays at walk-in, while TNL sets up, and when the plaque comes out.']],
+  ['🔊','God Mic',['One offstage mic for the announcer voice.']]]],
+['📋 Rundown for the booth',[
+  ['🖨️','Print a rundown for everyone in the booth',['Write on the paper exactly when they need to do something, and highlight it:','🎵 when to play music','🎤 when mics are used, and which ones','💡 when lights go on and off','<a href="#templates">See the rundown we used in 2026 →</a>']]]],
+['📽️ Videos and TNL slides person',[
+  ['👆','Practice the clicking',['Run TNL with the anchors so you know when to click each slide.','Practice switching between the videos and the slides.']],
+  ['📽️','Practice the projector',['Practice turning it on and off before the show.']]]]];
+$('#techitems').innerHTML = TECH.map(([g,cards]) => `<h3 class="mini">${g}</h3><div class="cards">${cards.map(([e,h,l]) => `<div class="card"><span class="e">${e}</span><div><b>${esc(h)}</b><ul class="tight">${l.map(x => `<li>${x}</li>`).join('')}</ul></div></div>`).join('')}</div>`).join('');
 
 /* ---------- checklist ---------- */
-const CHECKS = ['🎞️ Every video loaded into VLC in show order, with a backup copy','📰 TNL slides finished','🎤 Handheld mics, God Mic, projector and slides tested','📋 Rundown printed for hosts, tech booth and backstage','🪵 Plaque finished and backstage','🙏 Thank-you list double-checked','✅ Full run-through done in the Playhouse'];
+const CHECKS = ['🎞️ Every video downloaded to the show computer and in order in VLC','📰 TNL slides finished','🎤 Handheld mics, God Mic, projector and slides tested','📋 Rundown printed for the booth, with music, mic and light cues written in and highlighted','🪵 Plaque finished and backstage','🙏 Thank-you list double-checked','✅ Full run-through done in the Playhouse','📽️ Slide clicking and turning the projector on and off practiced','🎵 Spotify playlist sent to the person running sound'];
 let done = {}; try { done = JSON.parse(store.get('tf-checks') || '{}') || {}; } catch(e) { done = {}; }
 const ul = $('#checks');
 ul.innerHTML = CHECKS.map((t,i) => `<li><label><input type="checkbox" id="c${i}" ${done[i]?'checked':''}><span>${esc(t)}</span></label></li>`).join('');
