@@ -69,7 +69,6 @@ async function enter(u){
   $('#acct').innerHTML = `${u.isAnonymous ? '🔓 Staff' : esc(u.email)} · <button type="button" data-signout>Lock site</button>`;
   if(code) document.dispatchEvent(new CustomEvent('tf:staffcode', {detail: code}));
   drawShare(); watchItems(); watchPeople(); load2026();
-  loadExtra().then(x => document.dispatchEvent(new CustomEvent('tf:names', {detail: x.names || {}})));
 }
 
 /* ---------- share with campers ---------- */
@@ -175,11 +174,15 @@ const RUN26 = [
   ['🎞️','More videos','Alexa commercial, a "doom scroll" of short reels, Love Island, Bunk Moms. Same two campers introduce them.','Videos'],
   ['🪵','The plaque and thank-yous','The plaque comes out to "Tongue Tied" (GROUPLOVE), then two campers read the thank-yous','Live']
 ];
-// private/extra holds one JSON string: {thanks:[{n,t}], thanksDocx, rundown:[lines], rundownDocx,
-// deck:{view,download}, vimeo:"password hint", names:{wood,tnl,edit}}
+// files/2026.json is public (rundown and thank-yous; last names shortened to an initial, as Jordan asked).
+// private/extra holds what must stay locked, as one JSON string: {deck:{view,download}, vimeo:"password hint"}.
+// The TNL deck stays locked because it has photos of campers.
 let extraP = null;
 function loadExtra(){
-  return extraP ||= getDoc(doc(db, 'private', 'extra')).then(s => s.exists() ? JSON.parse(s.data().json) : {}).catch(() => { extraP = null; return {}; });
+  return extraP ||= Promise.all([
+    fetch('files/2026.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+    getDoc(doc(db, 'private', 'extra')).then(s => s.exists() ? JSON.parse(s.data().json) : {}).catch(() => ({}))
+  ]).then(([pub, priv]) => ({...pub, ...priv}));
 }
 async function load2026(){
   const el = $('#y2026'); if(!el) return;
@@ -214,15 +217,15 @@ function drawFiles(d, x){
   const file = (e,t,p,href,name) => `<a class="file" href="${esc(href)}" ${name ? `download="${esc(name)}"` : 'target="_blank" rel="noopener"'}><span class="e">${e}</span><h3>${t}</h3><p>${p}</p><span class="go">${name ? 'Download .docx' : 'Download .pptx'}</span></a>`;
   const deck = /^https:\/\/docs\.google\.com\//.test(x.deck?.view || '') ? x.deck : null;
   const h = [
-    x.rundownDocx && file('📋','Show rundown','The paper we gave the booth: every video, song and intro in order.', fileURL(x.rundownDocx, DOCX), 'Show Rundown - Teens Fest 2026.docx'),
+    file('📋','Show rundown','The paper we gave the booth: every video, song and intro in order.', 'files/Show-Rundown-2026.docx', 'Show Rundown - Teens Fest 2026.docx'),
     deck && file('📽️','TNL PowerPoint','The real 44 slides from the show. Big file, so give it a minute.', deck.download),
     file('📰','TNL script','The exact script.', fileURL(d.tnlDocx, DOCX), 'TNL Script - 2026.docx'),
     file('🎭','Opening script','The exact script.', fileURL(d.openingDocx, DOCX), 'Opening Script - First Annual Teens Fest.docx'),
-    x.thanksDocx && file('🙏','Thank-you speech','The exact speech.', fileURL(x.thanksDocx, DOCX), 'Thank Yous - 2026.docx')
+    file('🙏','Thank-you speech','The exact speech.', 'files/Thank-Yous-2026.docx', 'Thank Yous - 2026.docx')
   ].filter(Boolean).join('');
   document.querySelectorAll('[data-files26]').forEach(el => { el.innerHTML = h; });
   document.querySelectorAll('[data-deck]').forEach(el => { el.innerHTML = (deck ? `<a class="btn" href="${esc(deck.view)}" target="_blank" rel="noopener">📽️ See last year's TNL slides</a><a class="btn ghost" href="${esc(deck.download)}" target="_blank" rel="noopener">⬇️ Download PowerPoint</a>` : '') + '<a class="btn ghost" href="#templates">📰 TNL script</a>'; });
-  if(LOCAL && !x.deck) document.querySelectorAll('[data-files26]').forEach(el => el.insertAdjacentHTML('beforebegin', '<div class="note" style="margin-bottom:14px"><button type="button" class="btn" data-upextra>⬆️ Sign in as Jordan and upload the rest</button><p class="msg"></p></div>'));
+  if(LOCAL && !x.deck) document.querySelectorAll('[data-files26]').forEach(el => el.insertAdjacentHTML('beforebegin', '<div class="note" style="margin-bottom:14px"><button type="button" class="btn" data-upextra>⬆️ Sign in as Jordan and add the TNL PowerPoint</button><p class="msg"></p></div>'));
 }
 // Localhost only: Jordan signs in with Google (owner) and private/extra.json goes to the database.
 document.addEventListener('click', async e => {

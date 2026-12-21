@@ -17,4 +17,4 @@ Two sites, both on GitHub Pages from `main`:
 - Data lives in Firebase project `teens-fest-playbook` (Firestore). The 2026 scripts and the camp
   code are stored in Firestore (`private/*`), readable only by signed-in staff, so real names never
   go into this public repo. The Firestore rules are set in the Firebase console.
-- `templates/`: the kickoff slides. The real 2026 files are in the private database.
+- `templates/`: the kickoff slides. `files/` has the 2026 rundown and thank-yous. The other 2026 files are in the private database.
