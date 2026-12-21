@@ -74,17 +74,13 @@ $('#rundown').innerHTML = RUN.map(([e,s,t],i) => `<li><span class="n">${i+1}</sp
 
 const TECH = [['▶️','Videos: use VLC','Talk to Binny about how to use it. Load the videos in show order and play each one full screen.'],
 ['🎤','Handheld mics','The headset mics that go around the ear don\'t work well.'],
-['🤫','Mic habits','Hold it close, face the audience. Mics can be live offstage, so no side conversations.'],
 ['🔊','God Mic','One offstage mic for the announcer voice.'],
 ['🖼️','Slides','News segment in a slideshow. One person backstage clicks along with the script.'],
-['🎵','Music','One playlist in show order: walk-in, walk-on songs, ending song.'],
-['💡','Lights','Go over cues with the Playhouse staff: house down, lights on hosts, dim for videos, blackout at the end.'],
-['💻','Laptop','Plugged in, notifications off, a backup of every video on a second device or USB.'],
-['🔉','Volume','Check every video in the Playhouse during the tech run. Some will be much louder.']];
+['💡','Lights','Go over the cues with the Playhouse staff.']];
 $('#techitems').innerHTML = TECH.map(([e,h,p]) => `<div class="card"><span class="e">${e}</span><div><b>${esc(h)}</b><p>${esc(p)}</p></div></div>`).join('');
 
 /* ---------- checklist ---------- */
-const CHECKS = ['🎞️ Every video exported, named in show order and loaded into VLC','💾 Backup copy of all videos on a second device','📰 News slides finished, with every photo','🎵 Music playlist ready','🎤 Handheld mics charged and tested, plus the God Mic','💡 Light cues set with the Playhouse staff','📋 Printed rundown for the hosts, tech booth and backstage','🗒️ Hosts and anchors have their scripts or note cards','🪵 Plaque finished and backstage','🙏 Thank-you list double-checked','✅ Full run-through done in the Playhouse'];
+const CHECKS = ['🎞️ Every video loaded into VLC in show order, with a backup copy','📰 News slides finished','🎤 Handheld mics and the God Mic tested','📋 Rundown printed for hosts, tech booth and backstage','🪵 Plaque finished and backstage','🙏 Thank-you list double-checked','✅ Full run-through done in the Playhouse'];
 let done = {}; try { done = JSON.parse(store.get('tf-checks') || '{}') || {}; } catch(e) { done = {}; }
 const ul = $('#checks');
 ul.innerHTML = CHECKS.map((t,i) => `<li><label><input type="checkbox" id="c${i}" ${done[i]?'checked':''}><span>${esc(t)}</span></label></li>`).join('');

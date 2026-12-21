@@ -1,9 +1,11 @@
 // Shared idea board + reels feed, stored in Firebase (Firestore).
 // Everything lives at boards/<camp code>/items. The database rules only allow that one code,
-// so a wrong code can't read or post. Posts can't be deleted from the site: remove them in the
-// Firebase console (Firestore > Data) if needed.
+// so a wrong code can't read or post. New posts start as 'pending' and only show up once an
+// admin approves them on the #admin page (admins: Jordan's Google account, plus any email added
+// as a document id in the Firestore 'admins' collection).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, addDoc, updateDoc, doc, onSnapshot, increment, serverTimestamp, query, orderBy } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, increment, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyAtkM_kltaA1GyEZV3-F6bWbzeoRUun9tI',
@@ -50,7 +52,7 @@ function connect(){
   if(unsub){ unsub(); unsub = null; }
   if(!code){ state = 'idle'; renderAll(); return; }
   state = 'loading'; renderAll();
-  const q = query(collection(db, 'boards', code, 'items'), orderBy('created', 'desc'));
+  const q = query(collection(db, 'boards', code, 'items'), where('status', '==', 'approved'));
   unsub = onSnapshot(q, snap => {
     const before = items.map(i => i.id).join();
     items = snap.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
@@ -125,7 +127,7 @@ document.addEventListener('submit', async e => {
   const el = f.closest('.board'), kind = el.dataset.kind;
   if(f.dataset.act === 'code'){
     code = f.code.value.trim().replace(/\s+/g,''); if(!code) return;
-    store.set('tf-code', code); connect(); return;
+    store.set('tf-code', code); connect(); document.dispatchEvent(new Event('tf:codechange')); return;
   }
   const msg = f.querySelector('.msg'), btn = f.querySelector('button[type=submit]');
   const text = (f.text?.value || '').trim();
@@ -135,8 +137,8 @@ document.addEventListener('submit', async e => {
   }
   btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Posting…';
   try {
-    await addDoc(collection(db, 'boards', code, 'items'), {kind, text: text.slice(0, kind==='idea'?500:200), url: kind==='reel' ? url : '', name: name.slice(0,40), up:0, down:0, created: serverTimestamp()});
-    f.reset(); msg.textContent = kind === 'idea' ? '✅ Posted!' : '✅ Added!';
+    await addDoc(collection(db, 'boards', code, 'items'), {kind, text: text.slice(0, kind==='idea'?500:200), url: kind==='reel' ? url : '', name: name.slice(0,40), up:0, down:0, status:'pending', created: serverTimestamp()});
+    f.reset(); msg.textContent = '✅ Sent! It shows up here once a group head approves it.';
   } catch(err) {
     msg.className = 'msg err'; msg.textContent = 'Couldn\'t post that. Check your internet and try again.';
   } finally { btn.disabled = false; }
@@ -147,7 +149,7 @@ document.addEventListener('click', async e => {
   const el = b.closest('.board'), kind = el.dataset.kind;
   if(b.dataset.sort){ sortBy[kind] = b.dataset.sort; render(el); return; }
   if(b.dataset.act === 'snap'){ snapMode.reel = !snapMode.reel; render(el); return; }
-  if(b.dataset.act === 'logout'){ code = null; store.set('tf-code', null); connect(); return; }
+  if(b.dataset.act === 'logout'){ code = null; store.set('tf-code', null); connect(); document.dispatchEvent(new Event('tf:codechange')); return; }
   if(b.dataset.act === 'name'){
     const who = b.closest('.who');
     who.innerHTML = `<form data-act="setname" style="display:flex;gap:8px;flex-wrap:wrap;width:100%"><input type="text" id="name-${kind}" maxlength="40" placeholder="Your first name" value="${esc(name)}" style="flex:1;min-width:160px"><button class="btn" type="button" data-act="savename">Save</button></form>`;
@@ -173,3 +175,57 @@ document.addEventListener('keydown', e => {
 });
 
 connect();
+
+/* ---------- admin: approve or delete posts ---------- */
+const auth = getAuth(app);
+const adminEl = document.getElementById('admin');
+let user = null, adminUnsub = null, adminItems = [], adminState = 'out';
+onAuthStateChanged(auth, u => { user = u; adminConnect(); });
+function adminConnect(){
+  if(adminUnsub){ adminUnsub(); adminUnsub = null; }
+  if(!user){ adminState = 'out'; drawAdmin(); return; }
+  if(!code){ adminState = 'nocode'; drawAdmin(); return; }
+  adminState = 'loading'; drawAdmin();
+  adminUnsub = onSnapshot(collection(db, 'boards', code, 'items'), snap => {
+    adminItems = snap.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})).sort((a,b) => tm(b)-tm(a));
+    adminState = 'ok'; drawAdmin();
+  }, err => { adminState = err.code === 'permission-denied' ? 'notadmin' : 'error'; drawAdmin(); });
+}
+function adminRow(i){
+  const what = i.kind === 'reel'
+    ? `📱 <a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(siteName(i.url))} link</a>${i.text ? ' · ' + esc(i.text) : ''}`
+    : `💡 ${esc(i.text)}`;
+  const btns = i.status === 'approved'
+    ? `<button type="button" class="btn ghost" data-adm="pending">Hide</button>`
+    : `<button type="button" class="btn" data-adm="approved">✅ Approve</button>`;
+  return `<li class="idea" data-id="${esc(i.id)}"><div><div class="t">${what}</div><div class="meta">${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}${i.status==='approved' ? ` · 👍 ${i.up||0} 👎 ${i.down||0}` : ''}</div></div><div class="votes">${btns}<button type="button" class="btn ghost" data-adm="delete">🗑️ Delete</button></div></li>`;
+}
+function drawAdmin(){
+  if(!adminEl) return;
+  const top = user ? `<div class="who">Signed in as <b>${esc(user.email)}</b> <button type="button" data-adm="signout">Sign out</button></div>` : '';
+  let body = '';
+  if(adminState === 'out') body = `<div class="gate"><h3>🔐 Admin sign-in</h3><p class="lead" style="font-size:16px">Group heads approve ideas and reels here before anyone else can see them.</p><p style="margin-top:14px"><button type="button" class="btn" data-adm="signin">Sign in with Google</button></p><p class="msg" id="admMsg"></p></div>`;
+  else if(adminState === 'nocode') body = `<div class="empty">🔑 Open the <a href="#ideas">idea board</a> and enter the camp code first, then come back here.</div>`;
+  else if(adminState === 'loading') body = `<div class="empty">Loading…</div>`;
+  else if(adminState === 'notadmin') body = `<div class="empty">🚫 This Google account isn't an admin. Ask Jordan to add <b>${esc(user.email)}</b>.</div>`;
+  else if(adminState === 'error') body = `<div class="empty">⚠️ Couldn't reach the board. Check your internet and reload.</div>`;
+  else {
+    const pend = adminItems.filter(i => i.status !== 'approved'), live = adminItems.filter(i => i.status === 'approved');
+    body = `<div class="block"><h3>⏳ Waiting for approval (${pend.length})</h3>${pend.length ? `<ul class="ideas">${pend.map(adminRow).join('')}</ul>` : '<div class="empty">🎉 All caught up. Nothing to approve.</div>'}</div>
+      <div class="block"><h3>✅ Live on the site (${live.length})</h3>${live.length ? `<ul class="ideas">${live.map(adminRow).join('')}</ul>` : '<div class="empty">Nothing approved yet.</div>'}</div>`;
+  }
+  adminEl.innerHTML = top + body;
+}
+adminEl?.addEventListener('click', async e => {
+  const b = e.target.closest('[data-adm]'); if(!b) return;
+  const act = b.dataset.adm;
+  if(act === 'signin'){ try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch(err) { const m = document.getElementById('admMsg'); if(m){ m.className='msg err'; m.textContent = err.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups and try again.' : 'Sign-in didn\'t finish. Try again.'; } } return; }
+  if(act === 'signout'){ await signOut(auth); return; }
+  const id = b.closest('[data-id]').dataset.id;
+  b.disabled = true;
+  try {
+    if(act === 'delete'){ if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.disabled = false; b.textContent = 'Tap again to delete'; return; } await deleteDoc(doc(db, 'boards', code, 'items', id)); }
+    else await updateDoc(doc(db, 'boards', code, 'items', id), {status: act});
+  } catch(err) { b.disabled = false; b.textContent = 'Didn\'t work. Try again'; }
+});
+document.addEventListener('tf:codechange', adminConnect);
