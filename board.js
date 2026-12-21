@@ -1,7 +1,7 @@
 // Shared idea board + reels feed, stored in Firebase (Firestore) at boards/<camp code>/items.
 // The database rules only allow that one code. New posts start as 'pending' and only show up
 // once a staff member approves them on the staff site's #admin page (see staff.js).
-import { db, esc, siteName, ago, tm } from './fb.js';
+import { db, esc, siteName, ago, tm, parentOf, score } from './fb.js';
 import { collection, addDoc, updateDoc, doc, onSnapshot, increment, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // On the staff site (body data-mode="staff") the camp code comes from staff.js after sign-in.
@@ -12,7 +12,9 @@ let votes = {}; try { votes = JSON.parse(store.get('tf-votes') || '{}') || {}; }
 
 let code = STAFF ? null : store.get('tf-code');
 let name = store.get('tf-name') || '';
-let items = [];        // every post, both kinds
+let items = [];        // every approved post, both kinds
+let comments = [];     // approved comments
+let openId = null, draft = '', sentNote = '';   // the one open comment box
 let unsub = null;
 let state = 'idle';    // idle | loading | ok | denied | error
 const sortBy = {idea:'top', reel:'new', feed:'new'};
@@ -43,13 +45,15 @@ function connect(){
   const q = query(collection(db, 'boards', code, 'items'), where('status', '==', 'approved'));
   unsub = onSnapshot(q, snap => {
     const before = items.map(i => i.id).join();
-    items = snap.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
+    const all = snap.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
+    items = all.filter(i => !parentOf(i));
+    comments = all.filter(parentOf).sort((a,b) => tm(a)-tm(b));
     const changed = before !== items.map(i => i.id).join() || state !== 'ok';
     state = 'ok';
-    if(changed) renderAll(); else updateCounts();
+    if(changed) renderAll(); else { updateCounts(); updateTalk(); boards.filter(b => b.dataset.kind === 'top').forEach(render); }
   }, err => {
-    state = err.code === 'permission-denied' ? 'denied' : 'error';
-    if(state === 'denied' && !STAFF){ code = null; store.set('tf-code', null); }
+    state = err.code === 'permission-denied' && !STAFF ? 'denied' : 'error';
+    if(state === 'denied'){ code = null; store.set('tf-code', null); }
     renderAll();
   });
 }
@@ -59,9 +63,10 @@ function renderAll(){ boards.forEach(render); }
 function render(el){
   const kind = el.dataset.kind;
   if(STAFF && state === 'idle'){ el.innerHTML = '<div class="empty">Loading the board…</div>'; return; }
-  if(state === 'idle' || state === 'denied'){
-    el.innerHTML = `<div class="gate"><h3>🔑 Enter the camp code</h3><p class="lead" style="font-size:16px">Group heads share the code with the Teens and counselors. You only need to type it once on each device.</p>
-      <form data-act="code"><input type="password" name="code" id="code-${kind}" placeholder="Camp code" autocomplete="off" inputmode="numeric" required><button class="btn" type="submit">Open the board</button></form>
+  if(!STAFF && (state === 'idle' || state === 'denied' || !name)){
+    const need = state === 'idle' || state === 'denied';
+    el.innerHTML = `<div class="gate"><h3>👋 ${need ? 'Welcome! Who are you?' : 'What\'s your name?'}</h3><p class="lead" style="font-size:16px">Your name shows on what you post. You only do this once on each device.</p>
+      <form data-act="code" class="join"><label>Your name<input type="text" name="who" maxlength="40" placeholder="First name and last initial" autocomplete="off" value="${esc(name)}" required></label>${need ? `<label>Camp code<input type="password" name="code" placeholder="Ask your group head" autocomplete="off" inputmode="numeric" required></label>` : ''}<button class="btn" type="submit">Open the board</button></form>
       <p class="msg ${state==='denied'?'err':''}">${state==='denied' ? "That code didn't work. Check it with your group head." : ''}</p></div>`;
     return;
   }
@@ -75,6 +80,14 @@ function render(el){
   // camper board: one form for ideas and links, and one mixed feed
   if(kind === 'post'){
     el.innerHTML = who + `<form class="compose" data-act="post"><label for="t-post"><b>💡 What's your idea?</b></label><textarea id="t-post" name="text" maxlength="500" placeholder="e.g. A fake cooking show where the chef only uses dining hall food"></textarea><label for="u-post"><b>🔗 Got a reel or video for it?</b> <span style="color:var(--mute)">(optional)</span></label><input type="url" id="u-post" name="url" maxlength="400" placeholder="Paste an Instagram, TikTok or YouTube link"><button class="btn" type="submit">Send it in</button><p class="msg" role="status"></p></form>`;
+    return;
+  }
+  if(kind === 'top'){
+    const medal = ['🥇','🥈','🥉'], was = document.activeElement?.closest?.('.talkbox') && el.contains(document.activeElement);
+    const list = [...items].sort((a,b) => score(b)-score(a) || (b.up||0)-(a.up||0) || tm(a)-tm(b));
+    el.innerHTML = list.length ? `<ol class="ranks">${list.map((i,n) => `<li class="${n<3?'win':''}"><span class="rank">${medal[n] || n+1}</span><div><div class="t">${i.kind === 'reel' ? `📱 ${esc(i.text) || `${esc(siteName(i.url))} video`} <a href="${esc(i.url)}" target="_blank" rel="noopener">Watch</a>` : esc(i.text)}</div><div class="meta">${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}</div>${votesHTML(i)}${talkHTML(i)}</div></li>`).join('')}</ol>`
+      : '<div class="empty">No posts yet. <a href="#post">Post the first one!</a></div>';
+    if(was) focusTalk(el);
     return;
   }
   if(kind === 'feed'){
@@ -96,21 +109,33 @@ function render(el){
       : `<div class="feed ${snapMode.reel?'snap':''}">${list.map(reelHTML).join('')}</div>`;
   el.innerHTML = who + compose + sortbar + body;
 }
-function score(i){ return (i.up||0) - (i.down||0); }
 function sorted(list, kind){
   return [...list].sort(sortBy[kind] === 'top' ? (a,b) => score(b)-score(a) || tm(b)-tm(a) : (a,b) => tm(b)-tm(a));
 }
 function votesHTML(i){
   const v = votes[i.id] || 0;
-  return `<div class="votes" data-id="${esc(i.id)}"><button type="button" class="vote up ${v===1?'on':''}" data-v="1" aria-label="Like" aria-pressed="${v===1}">👍 <span>${i.up||0}</span></button><button type="button" class="vote down ${v===-1?'on':''}" data-v="-1" aria-label="Dislike" aria-pressed="${v===-1}">👎 <span>${i.down||0}</span></button></div>`;
+  return `<div class="votes" data-id="${esc(i.id)}"><button type="button" class="vote up ${v===1?'on':''}" data-v="1" aria-label="Like" aria-pressed="${v===1}">👍 <span>${i.up||0}</span></button><button type="button" class="vote down ${v===-1?'on':''}" data-v="-1" aria-label="Dislike" aria-pressed="${v===-1}">👎 <span>${i.down||0}</span></button><button type="button" class="vote talkbtn" data-talk="${esc(i.id)}" aria-label="Comments" aria-expanded="${openId===i.id}">💬 <span>${talkFor(i.id).length}</span></button></div>`;
 }
-const ideaHTML = i => `<li class="idea"><div><div class="t">${esc(i.text)}</div><div class="meta">${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}</div></div>${votesHTML(i)}</li>`;
+const talkFor = id => comments.filter(c => parentOf(c) === id);
+const talkList = id => talkFor(id).map(c => `<p><b>${esc(c.name || 'Someone')}:</b> ${esc(c.text)}</p>`).join('') || '<p class="none">No comments yet.</p>';
+const talkHTML = i => `<div class="talkbox" data-for="${esc(i.id)}" ${openId===i.id?'':'hidden'}>${openId===i.id ? talkInner(i.id) : ''}</div>`;
+const talkInner = id => `<div class="talklist">${talkList(id)}</div><form data-act="comment"><input type="text" name="text" maxlength="300" placeholder="Add a comment" aria-label="Add a comment" autocomplete="off" value="${esc(draft)}" required><button class="btn" type="submit">Send</button></form><p class="msg" role="status">${esc(sentNote)}</p>`;
+function focusTalk(el){ const f = el.querySelector('.talkbox:not([hidden]) input'); if(f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }
+// refresh comments without rebuilding the page (that would restart playing videos)
+function updateTalk(){
+  document.querySelectorAll('.talkbtn').forEach(b => { b.querySelector('span').textContent = talkFor(b.dataset.talk).length; b.setAttribute('aria-expanded', openId === b.dataset.talk); });
+  document.querySelectorAll('.talkbox').forEach(x => {
+    const on = x.dataset.for === openId; x.hidden = !on;
+    if(!on) x.innerHTML = ''; else if(!x.firstChild) x.innerHTML = talkInner(openId); else x.querySelector('.talklist').innerHTML = talkList(openId);
+  });
+}
+const ideaHTML = i => `<li class="idea"><div><div class="t">${esc(i.text)}</div><div class="meta">${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}</div></div>${votesHTML(i)}${talkHTML(i)}</li>`;
 function reelHTML(i){
   const em = embedFor(i.url);
   const frame = em
     ? `<iframe src="${esc(em.src)}" title="${esc(em.site)} reel" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
     : `<div class="linkonly"><div><span class="e">🔗</span><p>This link can't play here.</p><p><a class="btn ghost" href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(i.url))}</a></p></div></div>`;
-  return `<article class="reel" data-id="${esc(i.id)}"><div class="frame">${frame}</div><div class="foot"><div class="cap">${i.text ? esc(i.text) : `<a href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(i.url))}</a>`}<small>${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}</small></div>${votesHTML(i)}</div></article>`;
+  return `<article class="reel" data-id="${esc(i.id)}"><div class="frame">${frame}</div><div class="foot"><div class="cap">${i.text ? esc(i.text) : `<a href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(i.url))}</a>`}<small>${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}</small></div>${votesHTML(i)}</div>${talkHTML(i)}</article>`;
 }
 function updateCounts(){
   items.forEach(i => document.querySelectorAll(`.votes[data-id="${CSS.escape(i.id)}"]`).forEach(box => {
@@ -128,8 +153,22 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const el = f.closest('.board'); let kind = el.dataset.kind;
   if(f.dataset.act === 'code'){
-    code = f.code.value.trim().replace(/\s+/g,''); if(!code) return;
-    store.set('tf-code', code); connect(); return;
+    const n = f.who.value.trim().slice(0,40); if(!n) return;
+    name = n; store.set('tf-name', name);
+    if(f.code){ code = f.code.value.trim().replace(/\s+/g,''); store.set('tf-code', code); connect(); } else renderAll();
+    return;
+  }
+  if(f.dataset.act === 'comment'){
+    const text = f.text.value.trim(), on = f.closest('.talkbox').dataset.for, b = f.querySelector('button'), m = f.nextElementSibling; if(!text) return;
+    b.disabled = true; m.className = 'msg'; m.textContent = 'Sending…';
+    try {
+      const ref = await addDoc(collection(db, 'boards', code, 'items'), {kind:'idea', text: text.slice(0,300), url:'comment:' + on, name: (name || (STAFF ? 'Group head' : '')).slice(0,40), up:0, down:0, status:'pending', created: serverTimestamp()});
+      if(STAFF) await updateDoc(ref, {status:'approved'});
+      draft = ''; sentNote = STAFF ? '' : '✅ Sent! It shows up once a group head approves it.';
+      f.reset(); f.text.value = ''; m.textContent = sentNote;
+    } catch(err){ m.className = 'msg err'; m.textContent = 'Couldn\'t send that. Check your internet and try again.'; }
+    finally { b.disabled = false; }
+    return;
   }
   const msg = f.querySelector('.msg'), btn = f.querySelector('button[type=submit]');
   let text = (f.text?.value || '').trim();
@@ -145,7 +184,7 @@ document.addEventListener('submit', async e => {
   btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Posting…';
   try {
     await addDoc(collection(db, 'boards', code, 'items'), {kind, text: text.slice(0, 500), url: kind==='reel' ? url : '', name: name.slice(0,40), up:0, down:0, status:'pending', created: serverTimestamp()});
-    f.reset(); msg.textContent = STAFF ? '✅ Sent! Approve it on the Approve page.' : '✅ Sent! It shows up in Scroll & vote once a group head approves it.';
+    f.reset(); msg.textContent = STAFF ? '✅ Sent! Approve it on the Approve page.' : '✅ Sent! Everyone can see it once a group head approves it.';
   } catch(err) {
     msg.className = 'msg err'; msg.textContent = 'Couldn\'t post that. Check your internet and try again.';
   } finally { btn.disabled = false; }
@@ -154,6 +193,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('.board button'); if(!b) return;
   const el = b.closest('.board'), kind = el.dataset.kind;
+  if(b.dataset.talk){ openId = openId === b.dataset.talk ? null : b.dataset.talk; draft = ''; sentNote = ''; updateTalk(); if(openId) focusTalk(el); return; }
   if(b.dataset.show){ show = b.dataset.show; render(el); return; }
   if(b.dataset.sort){ sortBy[kind] = b.dataset.sort; render(el); return; }
   if(b.dataset.act === 'snap'){ snapMode.reel = !snapMode.reel; render(el); return; }
@@ -163,7 +203,7 @@ document.addEventListener('click', async e => {
     who.innerHTML = `<form data-act="setname" style="display:flex;gap:8px;flex-wrap:wrap;width:100%"><input type="text" id="name-${kind}" maxlength="40" placeholder="Your first name" value="${esc(name)}" style="flex:1;min-width:160px"><button class="btn" type="button" data-act="savename">Save</button></form>`;
     who.querySelector('input').focus(); return;
   }
-  if(b.dataset.act === 'savename'){ name = b.form.querySelector('input').value.trim().slice(0,40); store.set('tf-name', name || null); renderAll(); return; }
+  if(b.dataset.act === 'savename'){ const n = b.form.querySelector('input').value.trim().slice(0,40); if(!n && !STAFF) return; name = n; store.set('tf-name', name || null); renderAll(); return; }
   if(b.dataset.v){
     const id = b.closest('.votes').dataset.id, want = Number(b.dataset.v), prev = votes[id] || 0;
     const next = prev === want ? 0 : want;
@@ -178,6 +218,7 @@ document.addEventListener('click', async e => {
     catch(err) { if(prev) votes[id] = prev; else delete votes[id]; store.set('tf-votes', JSON.stringify(votes)); updateCounts(); }
   }
 });
+document.addEventListener('input', e => { if(e.target.matches('.talkbox input')) draft = e.target.value; });
 document.addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.matches('.who input')){ e.preventDefault(); e.target.form.querySelector('[data-act=savename]').click(); }
 });

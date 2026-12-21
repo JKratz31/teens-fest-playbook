@@ -21,6 +21,7 @@
   <nav class="switch" aria-label="Board">
     <a href="#post" data-nav="post">✍️ Post</a>
     <a href="#feed" data-nav="feed">👍 Scroll &amp; vote</a>
+    <a href="#top" data-nav="top">🏆 Leaderboard</a>
   </nav>
   <section data-view="post">
     <div class="head"><div><h2>Share an idea</h2><p class="lead">Type an idea for the show, paste a link to a reel, or both. A group head checks it before everyone sees it.</p></div></div>
@@ -29,6 +30,10 @@
   <section data-view="feed" hidden>
     <h2 class="sr">Scroll and vote</h2>
     <div class="board" data-kind="feed"></div>
+  </section>
+  <section data-view="top" hidden>
+    <div class="head"><div><h2>Leaderboard</h2><p class="lead">The most liked ideas and reels, in order. Likes minus dislikes.</p></div></div>
+    <div class="board" data-kind="top" style="margin-top:20px"></div>
   </section>
 </div></main>
 
@@ -42,7 +47,7 @@
     const v = views.find(x => x.dataset.view === id) || views[0];
     views.forEach(x => x.hidden = x !== v);
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v.dataset.view));
-    document.title = (v.dataset.view === 'feed' ? 'Scroll & vote' : 'Post an idea') + ' · Teens Fest';
+    document.title = ({feed:'Scroll & vote', top:'Leaderboard'}[v.dataset.view] || 'Post an idea') + ' · Teens Fest';
     scrollTo(0, 0);
   }
   addEventListener('hashchange', route); route();

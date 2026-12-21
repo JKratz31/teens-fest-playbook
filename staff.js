@@ -3,7 +3,7 @@
 // account (OWNER) and emails in 'admins' from the earlier Google sign-in setup.
 // The 2026 scripts and the camp code live in Firestore 'private/*', readable only by staff,
 // so names from the real show never go into this public repo.
-import { app, db, esc, siteName, ago, tm } from './fb.js';
+import { app, db, esc, siteName, ago, tm, parentOf } from './fb.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -53,7 +53,7 @@ onAuthStateChanged(auth, async u => {
   user = u;
   if(entering) return;
   unsubs.forEach(f => f()); unsubs = [];
-  if(!u){ lock('out'); return; }
+  if(!u){ document.dispatchEvent(new CustomEvent('tf:staffout')); lock('out'); return; }
   lock('checking');
   try { await enter(u); }
   catch(err){ lock(err.code === 'permission-denied' ? 'out' : 'error'); }
@@ -68,6 +68,7 @@ async function enter(u){
   document.body.classList.toggle('owner', owner);
   $('#acct').innerHTML = `${u.isAnonymous ? '🔓 Staff' : esc(u.email)} · <button type="button" data-signout>Lock site</button>`;
   if(code) document.dispatchEvent(new CustomEvent('tf:staffcode', {detail: code}));
+  document.dispatchEvent(new CustomEvent('tf:staffin'));
   drawShare(); watchItems(); watchPeople(); load2026();
 }
 
@@ -89,11 +90,13 @@ function watchItems(){
   if(!code) return drawAdmin();
   unsubs.push(onSnapshot(collection(db, 'boards', code, 'items'), snap => {
     items = snap.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})).sort((a,b) => tm(b)-tm(a));
-    drawAdmin();
+    drawAdmin(); document.dispatchEvent(new CustomEvent('tf:items', {detail: items}));
   }, () => { items = null; drawAdmin(); }));
 }
 function adminRow(i){
-  const what = i.kind === 'reel'
+  const on = parentOf(i), p = on && items.find(x => x.id === on);
+  const what = on ? `💬 ${esc(i.text)}<small class="onpost">Comment on: ${p ? esc(p.text || siteName(p.url) + ' video') : 'a deleted post'}</small>`
+    : i.kind === 'reel'
     ? `📱 <a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(siteName(i.url))} link</a>${i.text ? ' · ' + esc(i.text) : ''}`
     : `💡 ${esc(i.text)}`;
   const btns = i.status === 'approved'
@@ -116,7 +119,7 @@ document.addEventListener('click', async e => {
   const act = b.dataset.adm, ref = doc(db, 'boards', code, 'items', b.closest('[data-id]').dataset.id);
   if(act === 'delete' && b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
   b.disabled = true;
-  try { if(act === 'delete') await deleteDoc(ref); else await updateDoc(ref, {status: act}); }
+  try { if(act === 'delete'){ const kids = items.filter(x => parentOf(x) === ref.id); await deleteDoc(ref); await Promise.all(kids.map(k => deleteDoc(doc(db, 'boards', code, 'items', k.id)))); } else await updateDoc(ref, {status: act}); }
   catch(err){ b.disabled = false; b.textContent = 'Didn\'t work. Try again'; }
 });
 

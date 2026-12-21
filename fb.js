@@ -17,3 +17,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','
 export const siteName = url => { try { const h = new URL(url).hostname.replace(/^www\./,''); return h.includes('tiktok') ? 'TikTok' : h.includes('instagram') ? 'Instagram' : h.includes('youtu') ? 'YouTube' : h; } catch(e) { return 'Link'; } };
 export const ago = t => { if(!t) return 'just now'; const s = (Date.now() - t.toMillis())/1000; if(s < 60) return 'just now'; if(s < 3600) return `${Math.floor(s/60)}m ago`; if(s < 86400) return `${Math.floor(s/3600)}h ago`; return t.toDate().toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
 export const tm = i => i.created ? i.created.toMillis() : Date.now();
+
+// A comment is a post whose url is "comment:<id of the post it's on>". It goes through the same approval.
+export const parentOf = i => (i.url || '').startsWith('comment:') ? i.url.slice(8) : null;
+export const score = i => (i.up||0) - (i.down||0);
