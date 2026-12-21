@@ -139,7 +139,7 @@ const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 function scriptHTML(paras){
   return paras.map(p => {
     if(p === 0) return '<div class="gap"></div>';
-    const html = p.r.map(([t,b,u]) => {
+    const html = p.r.map(({t,b,u}) => {
       let h = esc(t).replace(/\*[^*\n]+\*/g, m => `<span class="cue">${m}</span>`);
       if(u) h = `<u>${h}</u>`;
       if(b) h = `<b>${h}</b>`;
@@ -158,7 +158,7 @@ async function load2026(){
       : '<div class="empty">The 2026 files aren\'t uploaded yet.</div>';
     return;
   }
-  const run = d.rundown.map(([e,s,sub,t],i) => `<li><span class="n">${i+1}</span><span aria-hidden="true">${e}</span><span>${esc(s)}<small>${esc(sub)}</small></span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
+  const run = d.rundown.map(({e,s,sub,t},i) => `<li><span class="n">${i+1}</span><span aria-hidden="true">${e}</span><span>${esc(s)}<small>${esc(sub)}</small></span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
   el.innerHTML = `
   <div class="block video"><iframe src="https://player.vimeo.com/video/1212948434?dnt=1" title="Teens Fest 2026 final edit" allow="fullscreen; picture-in-picture" loading="lazy"></iframe></div>
   <div class="block"><h3>📋 The rundown we ran</h3><ol class="run">${run}</ol></div>
