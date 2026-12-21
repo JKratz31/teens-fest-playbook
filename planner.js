@@ -56,12 +56,22 @@ function start(){
   local = false; seeding = false;
   unsub = onSnapshot(collection(db, COL), snap => {
     if(!snap.docs.some(d => d.id === '_meta')){ if(!snap.metadata.fromCache) seed(); return; }
-    docs = new Map(snap.docs.map(d => [d.id, {...d.data(), id:d.id}])); ready = true; draw();
+    docs = new Map(snap.docs.map(d => [d.id, {...d.data(), id:d.id}])); ready = true; draw(); contacts();
   }, err => { if(err.code === 'permission-denied') useLocal(); else { root.innerHTML = '<div class="empty">⚠️ Couldn\'t load the rundown. Check your internet and reload.</div>'; } });
 }
 document.addEventListener('tf:staffin', start);
-document.addEventListener('tf:staffout', () => { if(unsub) unsub(); unsub = null; docs = new Map(); blanks = []; ideaBlanks = []; ready = false; root.innerHTML = ''; });
+document.addEventListener('tf:staffout', () => { if(unsub) unsub(); unsub = null; docs = new Map(); blanks = []; ideaBlanks = []; ready = false; root.innerHTML = ''; contacts(); });
 document.addEventListener('tf:items', e => { posts = e.detail || []; if(ready && !dragging) drawIdeas(); });
+
+// Who to go to for things. Full names stay in the database (plan/_contacts), not in this public code.
+const GROUPS = {editors:'🎬 Video editing', tnl:'📰 Writing the TNL script'};
+function contacts(){
+  const c = docs.get('_contacts');
+  document.querySelectorAll('[data-contacts]').forEach(el => {
+    const g = el.dataset.contacts.split(' ').filter(k => c?.[k]?.length); el.hidden = !g.length;
+    el.innerHTML = g.length ? `<h3>🙋 Who to go to</h3><div class="contacts">${g.map(k => `<div><b>${GROUPS[k]}</b><ul class="people">${c[k].map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`).join('')}</div>` : '';
+  });
+}
 
 /* ---------- time ---------- */
 // "3:30", "3" (minutes), "3.5", "45s", ":45" -> seconds. '' -> null. Anything else -> undefined.
@@ -324,7 +334,7 @@ root.addEventListener('click', e => {
     const l = allRows(), i = l.findIndex(r => r.id === li.dataset.id), n = blank(mid(l[i].ord, l[i+1]?.ord));
     blanks.push(n); draw(); root.querySelector(`[data-id="${CSS.escape(n.id)}"] [data-f=title]`).focus();
   }
-  else if('rm' in D){ if(!docs.has(li.dataset.id)) return; const d = {...docs.get(li.dataset.id)}; drop(d.id); toast(`Removed ${d.title || 'that part'}`, () => put(d)); }
+  else if('rm' in D){ if(!docs.has(li.dataset.id)){ blanks = blanks.filter(x => x.id !== li.dataset.id); draw(); return; } const d = {...docs.get(li.dataset.id)}; drop(d.id); toast(`Removed ${d.title || 'that part'}`, () => put(d)); }
   else if(b.id === 'planPrint') printSheet();
 });
 
