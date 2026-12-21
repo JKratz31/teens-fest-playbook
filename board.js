@@ -45,15 +45,21 @@ function connect(){
 }
 
 /* ---------- render ---------- */
-function renderAll(){ boards.forEach(render); }
+function renderAll(){
+  // the camper sign-in fills the whole screen, without the tabs or page titles
+  if(!STAFF) document.body.classList.toggle('gated', state === 'idle' || state === 'denied' || !name);
+  boards.forEach(render);
+}
 function render(el){
   const kind = el.dataset.kind;
   if(STAFF && state === 'idle'){ el.innerHTML = '<div class="empty">Loading the board…</div>'; return; }
   if(!STAFF && (state === 'idle' || state === 'denied' || !name)){
-    const need = state === 'idle' || state === 'denied';
-    el.innerHTML = `<div class="gate"><h3>👋 ${need ? 'Welcome! Who are you?' : 'What\'s your name?'}</h3><p class="lead" style="font-size:16px">Use your real name. It shows on everything you post, and you can't change it after this.</p>
-      <form data-act="code" class="join"><label>Your name<input type="text" name="who" maxlength="40" placeholder="First name and last initial" autocomplete="off" value="${esc(name)}" required></label>${need ? `<label>Camp code<input type="password" name="code" placeholder="Ask your group head" autocomplete="off" inputmode="numeric" required></label>` : ''}<button class="btn" type="submit">Open the board</button></form>
-      <p class="msg ${state==='denied'?'err':''}">${state==='denied' ? "That code didn't work. Check it with your group head." : ''}</p></div>`;
+    const need = state === 'idle' || state === 'denied', bad = state === 'denied';
+    el.innerHTML = `<form data-act="code" class="enter"><img src="../images/logo.svg" alt="" width="96" height="96"><h1>Teens Fest</h1>
+      <input type="text" name="who" maxlength="40" placeholder="First and last name" aria-label="First and last name" autocomplete="name" autocapitalize="words" value="${esc(name)}" required>
+      ${need ? `<input type="password" name="code" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="characters" ${bad ? 'aria-invalid="true"' : ''} required>` : ''}
+      <p class="msg err" role="alert" ${bad ? '' : 'hidden'}>Wrong password. Ask your group head.</p>
+      <button class="btn" type="submit">Go</button><p class="small">Your name shows on what you post.</p></form>`;
     return;
   }
   if(state === 'loading'){ el.innerHTML = '<div class="empty">Loading the board…</div>'; return; }
@@ -122,9 +128,9 @@ const ideaHTML = i => `<li class="idea"><div><div class="t">${esc(i.text)}</div>
 function reelHTML(i){
   const em = embedFor(i.url);
   const frame = em
-    ? `<iframe src="${esc(em.src)}" title="${esc(em.site)} reel" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+    ? `<iframe src="${esc(em.src)}" title="${esc(em.site)} reel" loading="lazy" scrolling="no" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
     : `<div class="linkonly"><div><span class="e">🔗</span><p>This link can't play here.</p><p><a class="btn ghost" href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(i.url))}</a></p></div></div>`;
-  return `<article class="reel" data-id="${esc(i.id)}"><div class="frame">${frame}</div><div class="foot"><div class="cap">${i.text ? esc(i.text) : `<a href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(i.url))}</a>`}<small>${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}</small></div>${votesHTML(i)}</div>${talkHTML(i)}</article>`;
+  return `<article class="reel" data-id="${esc(i.id)}"><div class="frame ${em ? em.site.toLowerCase() : ''}">${frame}</div><div class="foot"><div class="cap">${esc(i.text)}<small>${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)} · <a href="${esc(i.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(i.url))}</a></small></div>${votesHTML(i)}</div>${talkHTML(i)}</article>`;
 }
 function updateCounts(){
   items.forEach(i => document.querySelectorAll(`.votes[data-id="${CSS.escape(i.id)}"]`).forEach(box => {
@@ -136,6 +142,26 @@ function updateCounts(){
   }));
 }
 
+/* ---------- videos: pause once scrolled past, and only one at a time ---------- */
+const touched = new Set();   // videos someone has tapped
+function stopVideo(f){
+  touched.delete(f); if(!f.isConnected) return;
+  const say = m => f.contentWindow?.postMessage(m, '*');
+  if(f.src.includes('youtube')) say('{"event":"command","func":"pauseVideo","args":""}');
+  else if(f.src.includes('tiktok')) say({'x-tiktok-player':true, type:'pause'});
+  else { const g = f.cloneNode(); f.replaceWith(g); seen.unobserve(f); seen.observe(g); return; }   // Instagram has no pause, so reload it
+  f.blur();
+}
+const seen = new IntersectionObserver(es => es.forEach(e => { if(e.intersectionRatio < .4 && touched.has(e.target)) stopVideo(e.target); }), {threshold:[0,.4], rootMargin:'0px 0px -60px 0px'});
+const watched = new WeakSet();
+new MutationObserver(() => document.querySelectorAll('.reel iframe').forEach(f => { if(!watched.has(f)){ watched.add(f); seen.observe(f); } })).observe(document.querySelector('main'), {childList:true, subtree:true});
+// a tap inside a video only shows up here as that video taking focus
+function noteTap(){
+  const f = document.activeElement; if(!f?.matches?.('.reel iframe') || touched.has(f)) return;
+  [...touched].forEach(stopVideo); touched.add(f);
+}
+addEventListener('blur', () => setTimeout(noteTap)); setInterval(noteTap, 400);
+
 /* ---------- actions ---------- */
 document.addEventListener('submit', async e => {
   const f = e.target.closest('.board form'); if(!f) return;
@@ -144,7 +170,7 @@ document.addEventListener('submit', async e => {
   if(f.dataset.act === 'code'){
     const n = f.who.value.trim().slice(0,40); if(!n) return;
     name = n; store.set('tf-name', name);
-    if(f.code){ code = f.code.value.trim().replace(/\s+/g,''); store.set('tf-code', code); connect(); } else renderAll();
+    if(f.code){ code = f.code.value.trim().replace(/\s+/g,'').toUpperCase(); store.set('tf-code', code); connect(); } else renderAll();
     return;
   }
   if(f.dataset.act === 'comment'){

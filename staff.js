@@ -77,7 +77,7 @@ function drawShare(){
   const el = $('#share'); if(!el) return;
   el.innerHTML = `<div class="sharebox">
     <div><span class="lbl">🔗 Camper board link</span><code>${esc(BOARD_URL)}</code><button type="button" class="btn ghost" data-copy="${esc(BOARD_URL)}">Copy link</button></div>
-    <div><span class="lbl">🔑 Camp code</span><code>${esc(code || 'Not set yet')}</code>${code ? `<button type="button" class="btn ghost" data-copy="${esc(code)}">Copy code</button>` : ''}</div>
+    <div><span class="lbl">🔑 Camper password</span><code>${esc(code || 'Not set yet')}</code>${code ? `<button type="button" class="btn ghost" data-copy="${esc(code)}">Copy password</button>` : ''}</div>
   </div>`;
 }
 document.addEventListener('click', async e => {
@@ -114,7 +114,7 @@ function queue(){
 }
 function cardHTML(i){
   const on = parentOf(i), p = on && items.find(x => x.id === on), em = i.kind === 'reel' && embedFor(i.url);
-  const src = em && (em.site === 'YouTube' ? em.src + '?playsinline=1' : em.src);
+  const src = em && em.src;
   const body = i.kind === 'reel'
     ? `${em ? `<div class="qvid ${em.site.toLowerCase()} ${/shorts/.test(i.url) ? 'tall' : ''}"><iframe src="${esc(src)}" title="${esc(em.site)} video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : ''}<div class="qtext">${i.text ? `<p class="big">${esc(i.text)}</p>` : ''}<a href="${esc(i.url)}" target="_blank" rel="noopener">${em ? 'Video not playing? ' : ''}Open on ${esc(siteName(i.url))} ↗</a>`
     : `<div class="qtext"><p class="big">${esc(i.text)}</p>${on ? `<p class="small">💬 Comment on: ${p ? esc(p.text || siteName(p.url) + ' video') : 'a deleted post'}</p>` : ''}`;

@@ -508,3 +508,24 @@ details.script summary::-webkit-details-marker{display:none}
 .contacts b{display:block;margin-bottom:8px}
 .people{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
 .people li{background:var(--mint);color:var(--green-d);font-weight:600;font-size:14.5px;padding:5px 12px;border-radius:999px}
+
+/* show rundown on the home page */
+.tile.rundown{flex-direction:row;align-items:center;gap:16px;margin-top:14px}
+.tile.rundown>div{flex:1;min-width:0}
+.tile.rundown .e{margin:0}
+
+/* camper sign-in */
+.gated .top,.gated .switch,.gated .head,.gated footer{display:none}
+.gated .board{margin-top:0!important}
+.enter{display:grid;gap:12px;width:min(100%,340px);margin:clamp(24px,10vh,110px) auto 0;text-align:center}
+.enter img{margin:0 auto}
+.enter h1{font-size:32px;margin-bottom:10px}
+.enter input{width:100%;min-height:54px;font-size:17px;text-align:center;border-radius:14px}
+.enter .btn{min-height:54px;font-size:18px}
+.enter .msg{margin:0}
+.enter .small{font-size:14px;color:var(--mute)}
+
+/* videos: nothing scrolls inside them, so a swipe always moves the page */
+.reel .frame.instagram{aspect-ratio:auto;height:0;padding-bottom:calc(125% + 54px);overflow:hidden}
+.reel .frame.youtube,.reel .frame.tiktok{overflow:hidden}
+.reel small a{color:inherit}
