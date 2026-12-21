@@ -201,6 +201,11 @@ td.m{color:var(--mute)}
 .show{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
 .show .yr{font-family:var(--display);font-size:26px;font-weight:800;color:var(--green)}
 .show p{color:var(--mute);font-size:14.5px}
+.plaque-pic{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:24px;text-align:center}
+.plaque-pic img{width:100%;max-width:380px;height:auto;display:block;margin:0 auto}
+.plaque-pic figcaption{margin-top:12px;color:var(--mute);font-size:15px}
+h3.mini{font-size:21px;font-weight:800;margin-bottom:14px}
+.cards.one{grid-template-columns:minmax(0,1fr)}
 .photo-slot{aspect-ratio:4/3;border:2px dashed var(--line);border-radius:18px;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px;background:var(--soft)}
 .photo-slot .e{font-size:44px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
