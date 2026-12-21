@@ -1,0 +1,189 @@
+// Staff site: Google sign-in gate, approving posts, who has access, and the 2026 page.
+// Access: Jordan's Google account (OWNER) plus any email saved as a document id in the Firestore
+// 'admins' collection. Only the owner can add or remove people (the rules enforce this too).
+// The 2026 scripts and the camp code live in Firestore 'private/*', readable only by staff,
+// so names from the real show never go into this public repo.
+import { app, db, esc, siteName, ago, tm } from './fb.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const OWNER = 'jtkratz31@yahoo.com';
+const BOARD_URL = new URL('board/', location.href.split('#')[0]).href;
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const auth = getAuth(app);
+const $ = s => document.querySelector(s);
+const gate = $('#signin');
+
+let user = null, owner = false, code = null, unsubs = [], items = [], people = [];
+
+/* ---------- sign-in gate ---------- */
+function lock(state, extra){
+  document.body.classList.add('locked');
+  document.body.classList.remove('owner');
+  const camper = `<p class="small">Camper? <a href="${esc(BOARD_URL)}">Go to the camper board →</a></p>`;
+  const cards = {
+    checking: `<h3>⏳ Checking…</h3>`,
+    out: `<h3>🔐 Staff only</h3><p>This site is for group heads and special events staff. Sign in with the Google account Jordan added.</p><p><button type="button" class="btn" data-g="in">Sign in with Google</button></p><p class="msg err" id="gmsg"></p>${camper}`,
+    denied: `<h3>🚫 No access yet</h3><p><b>${esc(user?.email)}</b> isn't on the list. Ask Jordan to add it.</p><p><button type="button" class="btn ghost" data-g="out">Use a different account</button></p>${camper}`,
+    error: `<h3>⚠️ Couldn't connect</h3><p>Check your internet and reload the page.</p>`
+  };
+  gate.innerHTML = `<div class="gate">${cards[state]}${extra || ''}</div>`;
+}
+gate.addEventListener('click', async e => {
+  const b = e.target.closest('[data-g]'); if(!b) return;
+  if(b.dataset.g === 'out'){ await signOut(auth); return; }
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch(err){ const m = $('#gmsg'); if(m) m.textContent = err.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups and try again.' : err.code === 'auth/popup-closed-by-user' ? '' : 'Sign-in didn\'t finish. Try again.'; }
+});
+document.addEventListener('click', e => { if(e.target.closest('[data-signout]')) signOut(auth); });
+
+onAuthStateChanged(auth, async u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  user = u;
+  if(!u){ lock('out'); return; }
+  lock('checking');
+  let access;
+  try { access = await getDoc(doc(db, 'private', 'access')); }
+  catch(err){ lock(err.code === 'permission-denied' ? 'denied' : 'error'); return; }
+  owner = (u.email || '').toLowerCase() === OWNER;
+  code = access.exists() ? access.data().campCode : null;
+  document.body.classList.remove('locked');
+  document.body.classList.toggle('owner', owner);
+  $('#acct').innerHTML = `${esc(u.email)} · <button type="button" data-signout>Sign out</button>`;
+  if(code) document.dispatchEvent(new CustomEvent('tf:staffcode', {detail: code}));
+  drawShare(); watchItems(); watchPeople(); load2026();
+});
+
+/* ---------- share with campers ---------- */
+function drawShare(){
+  const el = $('#share'); if(!el) return;
+  el.innerHTML = `<div class="sharebox">
+    <div><span class="lbl">🔗 Camper board link</span><code>${esc(BOARD_URL)}</code><button type="button" class="btn ghost" data-copy="${esc(BOARD_URL)}">Copy link</button></div>
+    <div><span class="lbl">🔑 Camp code</span><code>${esc(code || 'Not set yet')}</code>${code ? `<button type="button" class="btn ghost" data-copy="${esc(code)}">Copy code</button>` : ''}</div>
+  </div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if(!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✅ Copied'; } catch(err) { b.textContent = 'Select and copy it'; }
+});
+
+/* ---------- approve posts ---------- */
+function watchItems(){
+  if(!code) return drawAdmin();
+  unsubs.push(onSnapshot(collection(db, 'boards', code, 'items'), snap => {
+    items = snap.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})).sort((a,b) => tm(b)-tm(a));
+    drawAdmin();
+  }, () => { items = null; drawAdmin(); }));
+}
+function adminRow(i){
+  const what = i.kind === 'reel'
+    ? `📱 <a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(siteName(i.url))} link</a>${i.text ? ' · ' + esc(i.text) : ''}`
+    : `💡 ${esc(i.text)}`;
+  const btns = i.status === 'approved'
+    ? `<button type="button" class="btn ghost" data-adm="pending">Hide</button>`
+    : `<button type="button" class="btn" data-adm="approved">✅ Approve</button>`;
+  return `<li class="idea" data-id="${esc(i.id)}"><div><div class="t">${what}</div><div class="meta">${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}${i.status==='approved' ? ` · 👍 ${i.up||0} 👎 ${i.down||0}` : ''}</div></div><div class="votes">${btns}<button type="button" class="btn ghost" data-adm="delete">🗑️ Delete</button></div></li>`;
+}
+function drawAdmin(){
+  const el = $('#admin'); if(!el) return;
+  const pend = (items || []).filter(i => i.status !== 'approved');
+  document.querySelectorAll('[data-badge]').forEach(b => { b.textContent = pend.length || ''; b.hidden = !pend.length; });
+  if(!code){ el.innerHTML = '<div class="empty">The board isn\'t set up yet.</div>'; return; }
+  if(items === null){ el.innerHTML = '<div class="empty">⚠️ Couldn\'t load posts. Reload the page.</div>'; return; }
+  const live = items.filter(i => i.status === 'approved');
+  el.innerHTML = `<div class="block"><h3>⏳ Waiting for approval (${pend.length})</h3>${pend.length ? `<ul class="ideas">${pend.map(adminRow).join('')}</ul>` : '<div class="empty">🎉 All caught up. Nothing to approve.</div>'}</div>
+    <div class="block"><h3>✅ Live on the board (${live.length})</h3>${live.length ? `<ul class="ideas">${live.map(adminRow).join('')}</ul>` : '<div class="empty">Nothing approved yet.</div>'}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#admin [data-adm]'); if(!b) return;
+  const act = b.dataset.adm, ref = doc(db, 'boards', code, 'items', b.closest('[data-id]').dataset.id);
+  if(act === 'delete' && b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
+  b.disabled = true;
+  try { if(act === 'delete') await deleteDoc(ref); else await updateDoc(ref, {status: act}); }
+  catch(err){ b.disabled = false; b.textContent = 'Didn\'t work. Try again'; }
+});
+
+/* ---------- who has access (owner only) ---------- */
+function watchPeople(){
+  if(!owner) return drawPeople();
+  unsubs.push(onSnapshot(collection(db, 'admins'), snap => { people = snap.docs.map(d => d.id).sort(); drawPeople(); }, () => drawPeople()));
+}
+function drawPeople(){
+  const el = $('#people'); if(!el) return;
+  if(!owner){ el.innerHTML = '<div class="empty">Only Jordan can add or remove people.</div>'; return; }
+  el.innerHTML = `<form class="compose" id="addperson"><label for="pemail"><b>➕ Add someone</b></label><div class="row"><input type="email" id="pemail" name="email" placeholder="Their Google email" required autocomplete="off"><button class="btn" type="submit">Give access</button></div><p class="msg"></p></form>
+    <ul class="ideas">
+      <li class="idea"><div><div class="t">👑 ${esc(OWNER)}</div><div class="meta">You · can add and remove people</div></div></li>
+      ${people.map(p => `<li class="idea" data-email="${esc(p)}"><div><div class="t">👤 ${esc(p)}</div><div class="meta">Can see everything and approve posts</div></div><div class="votes"><button type="button" class="btn ghost" data-rm>Remove</button></div></li>`).join('')}
+    </ul>`;
+}
+document.addEventListener('submit', async e => {
+  if(e.target.id !== 'addperson') return;
+  e.preventDefault();
+  const f = e.target, msg = f.querySelector('.msg'), email = f.email.value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.className = 'msg err'; msg.textContent = 'That doesn\'t look like an email.'; return; }
+  try { await setDoc(doc(db, 'admins', email), {added: serverTimestamp()}); f.reset(); msg.className = 'msg'; msg.textContent = `✅ Added. Send them this site's link and tell them to sign in with ${email}.`; }
+  catch(err){ msg.className = 'msg err'; msg.textContent = 'Couldn\'t add them. Try again.'; }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#people [data-rm]'); if(!b) return;
+  const email = b.closest('[data-email]').dataset.email;
+  if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Tap again to remove'; return; }
+  b.disabled = true;
+  try { await deleteDoc(doc(db, 'admins', email)); } catch(err){ b.disabled = false; b.textContent = 'Didn\'t work'; }
+});
+
+/* ---------- 2026 page ---------- */
+const fileURL = (b64, type) => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type}));
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+function scriptHTML(paras){
+  return paras.map(p => {
+    if(p === 0) return '<div class="gap"></div>';
+    const html = p.r.map(([t,b,u]) => {
+      let h = esc(t).replace(/\*[^*\n]+\*/g, m => `<span class="cue">${m}</span>`);
+      if(u) h = `<u>${h}</u>`;
+      if(b) h = `<b>${h}</b>`;
+      return h;
+    }).join('');
+    return `<p class="${p.a}${p.h ? ' hd' : ''}">${html}</p>`;
+  }).join('');
+}
+async function load2026(){
+  const el = $('#y2026'); if(!el) return;
+  let d = null;
+  try { const s = await getDoc(doc(db, 'private', 'y2026')); d = s.exists() ? s.data() : null; } catch(err) {}
+  if(!d){
+    el.innerHTML = owner && LOCAL
+      ? '<div class="empty">The 2026 files aren\'t uploaded yet. <button type="button" class="btn" id="seed">⬆️ Upload 2026 files</button><p class="msg"></p></div>'
+      : '<div class="empty">The 2026 files aren\'t uploaded yet.</div>';
+    return;
+  }
+  const run = d.rundown.map(([e,s,sub,t],i) => `<li><span class="n">${i+1}</span><span aria-hidden="true">${e}</span><span>${esc(s)}<small>${esc(sub)}</small></span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
+  el.innerHTML = `
+  <div class="block video"><iframe src="https://player.vimeo.com/video/1212948434?dnt=1" title="Teens Fest 2026 final edit" allow="fullscreen; picture-in-picture" loading="lazy"></iframe></div>
+  <div class="block"><h3>📋 The rundown we ran</h3><ol class="run">${run}</ol></div>
+  <div class="block"><h3>🎵 The playlist</h3>
+    <div class="two"><iframe class="spotify" src="https://open.spotify.com/embed/playlist/5TMMhce4hcDkNaIgDRy3Js" title="Teens Fest playlist on Spotify" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture"></iframe>
+    <div class="cards one"><div class="card"><span class="e">🚶</span><div><b>Walk-in</b><p>While camp comes into the Playhouse.</p></div></div><div class="card"><span class="e">🔧</span><div><b>TNL setup</b><p>Between the videos and the news desk.</p></div></div><div class="card"><span class="e">🪵</span><div><b>Plaque</b><p>While the plaque comes out at the end.</p></div></div></div></div>
+  </div>
+  <div class="block"><h3>📝 The scripts</h3>
+    <details class="script"><summary>🎭 Opening sketch</summary><div class="doc">${scriptHTML(d.opening)}</div></details>
+    <details class="script"><summary>📰 Teens Night Live (TNL)</summary><div class="doc">${scriptHTML(d.tnl)}</div></details>
+  </div>
+  <div class="block"><h3>⬇️ Download the 2026 files</h3><div class="files">
+    <a class="file" href="${fileURL(d.openingDocx, DOCX)}" download="Opening Script - First Annual Teens Fest.docx"><span class="e">🎭</span><h3>Opening script</h3><p>The Word file we used.</p><span class="go">Download .docx</span></a>
+    <a class="file" href="${fileURL(d.tnlDocx, DOCX)}" download="TNL Script - 2026.docx"><span class="e">📰</span><h3>TNL script</h3><p>The Word file we used.</p><span class="go">Download .docx</span></a>
+    <a class="file" href="templates/Teens-Fest-News-Segment-Slides.pptx" download><span class="e">📽️</span><h3>TNL slides</h3><p>The PowerPoint behind the news desk.</p><span class="go">Download .pptx</span></a>
+  </div></div>`;
+}
+// One-time upload of the 2026 files from the gitignored private/2026.json (owner, on localhost only).
+document.addEventListener('click', async e => {
+  if(e.target.id !== 'seed') return;
+  const b = e.target, msg = b.nextElementSibling; b.disabled = true; msg.textContent = 'Uploading…';
+  try {
+    const data = await (await fetch('private/2026.json', {cache: 'no-store'})).json();
+    await setDoc(doc(db, 'private', 'y2026'), data.y2026);
+    await setDoc(doc(db, 'private', 'access'), {campCode: data.campCode});
+    location.reload();
+  } catch(err){ b.disabled = false; msg.className = 'msg err'; msg.textContent = 'Upload failed: ' + (err.code || err.message); }
+});

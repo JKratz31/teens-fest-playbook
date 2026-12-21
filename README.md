@@ -1,10 +1,19 @@
 # Teens Fest Playbook
 
-A guide for running Teens Fest at Camp Taconic. It's one page (`index.html`) plus downloadable templates in `templates/`.
+Two sites, both on GitHub Pages from `main`:
 
-## Deploy
-The site is hosted on GitHub Pages from the `main` branch. Every push to `main` updates the live site in a minute or two.
+- **Staff site** (`index.html`): https://jkratz31.github.io/teens-fest-playbook/
+  Google sign-in. Only Jordan and the emails he adds on the "Who has access" page can open it.
+  Has the guide, the 2026 show (scripts, rundown, slides, playlist), and approving posts.
+- **Camper board** (`board/`): https://jkratz31.github.io/teens-fest-playbook/board/
+  Just the idea board and reels. Campers need the camp code. Every post waits for staff approval.
 
-## Editing
-- All the guide text is in `index.html`. The timeline, jobs, rundown, tech tips and checklist are lists in the script at the bottom.
-- Templates live in `templates/`. To add one, drop the file in that folder and copy one of the cards in the Templates section.
+## How it's built
+- `app.js`: page switching, countdown, timeline, lists, checklist, kickoff slideshow.
+- `fb.js`: Firebase setup shared by both sites.
+- `board.js`: the idea board and reels feed.
+- `staff.js`: sign-in gate, approvals, who has access, the 2026 page.
+- Data lives in Firebase project `teens-fest-playbook` (Firestore). The 2026 scripts and the camp
+  code are stored in Firestore (`private/*`), readable only by signed-in staff, so real names never
+  go into this public repo. The Firestore rules are set in the Firebase console.
+- `templates/`: script and slide templates in the 2026 format.

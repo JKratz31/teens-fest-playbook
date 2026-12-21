@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teens Fest Board</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-mode="camper">
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#ideas"><span class="mark" aria-hidden="true">🎬</span>Teens Fest</a>
+  <nav aria-label="Board">
+    <a href="#ideas" data-nav="ideas">💡<span class="lbl">Ideas</span></a>
+    <a href="#reels" data-nav="reels">📱<span class="lbl">Reels</span></a>
+  </nav>
+</div></header>
+
+<main>
+<section data-view="ideas"><div class="wrap page">
+  <div class="head"><span class="ico">💡</span><div><h2>Idea board</h2><p class="lead">Post any idea for a video, sketch or news joke. Vote 👍 or 👎 on the rest. A group head checks each post before it shows up.</p></div></div>
+  <div class="block board" data-kind="idea"></div>
+</div></section>
+
+<section data-view="reels" hidden><div class="wrap page">
+  <div class="head"><span class="ico">📱</span><div><h2>Reels</h2><p class="lead">Paste a reel, TikTok or YouTube Short that could inspire a video. A group head checks each one before it shows up.</p></div></div>
+  <div class="block board" data-kind="reel"></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>🎬 Teens Fest · Camp Taconic</span></div></footer>
+
+<script>
+(() => {
+  const views = [...document.querySelectorAll('[data-view]')];
+  function route(){
+    const id = (location.hash || '#ideas').slice(1);
+    const v = views.find(x => x.dataset.view === id) || views[0];
+    views.forEach(x => x.hidden = x !== v);
+    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v.dataset.view));
+    document.title = (v.dataset.view === 'reels' ? 'Reels' : 'Idea board') + ' · Teens Fest';
+  }
+  addEventListener('hashchange', route); route();
+})();
+</script>
+<script type="module" src="../board.js"></script>
+</body>
+</html>

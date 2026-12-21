@@ -4,23 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Teens Fest Playbook</title>
-<meta name="description" content="Everything you need to run Teens Fest at Camp Taconic: the kickoff slides, idea board, reels, timeline, show plan, plaque and past shows.">
+<meta name="description" content="Staff guide for running Teens Fest at Camp Taconic.">
+<meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked" data-mode="staff">
 
 <header class="top"><div class="wrap">
   <a class="brand" href="#home"><span class="mark" aria-hidden="true">🎬</span>Teens Fest</a>
   <nav aria-label="Main">
     <a href="#ideas" data-nav="ideas">💡<span class="lbl">Ideas</span></a>
     <a href="#reels" data-nav="reels">📱<span class="lbl">Reels</span></a>
-    <a href="#kickoff" data-nav="kickoff">📽️<span class="lbl">Slides</span></a>
+    <a href="#admin" data-nav="admin">✅<span class="lbl">Approve</span><i class="badge" data-badge hidden></i></a>
+    <a href="#y2026" data-nav="y2026">🏆<span class="lbl">2026</span></a>
   </nav>
 </div></header>
+
+<div id="signin" class="signin"><div class="gate"><h3>⏳ Checking…</h3></div></div>
 
 <main>
 
@@ -28,12 +32,12 @@
 <section data-view="home">
   <div class="hero"><div class="wrap">
     <div>
-      <span class="eyebrow">Camp Taconic · The Teens' comedy show</span>
+      <span class="eyebrow">Camp Taconic · Staff only</span>
       <h1>Run Teens Fest from this page.</h1>
-      <p>Slides for the kickoff, a shared idea board, reels for inspiration, the timeline, the show plan, the plaque and past shows. All in one place.</p>
+      <p>For group heads and special events. The plan, the 2026 show, and the board the Teens post to.</p>
       <div class="cta">
         <a class="btn" href="#start">🚀 Start here</a>
-        <a class="btn ghost" href="#ideas">💡 Open the idea board</a>
+        <a class="btn ghost" href="#share">📣 Share the camper board</a>
       </div>
     </div>
     <div class="countdown" aria-live="polite">
@@ -47,11 +51,14 @@
   <div class="wrap">
     <div class="group">
       <h2>Before the summer</h2>
-      <p class="gsub">For group heads, counselors and Teens. Use the camp code to add things.</p>
+      <p class="gsub">Campers and counselors post to their own board. You approve each post here.</p>
       <div class="tiles">
-        <a class="tile star" href="#ideas"><span class="e">💡</span><h3>Idea board</h3><p>Post sketch and video ideas. Vote 👍 or 👎.</p></a>
-        <a class="tile star" href="#reels"><span class="e">📱</span><h3>Reels</h3><p>Share reels and TikToks you like. Scroll and vote.</p></a>
-        <a class="tile" href="#past"><span class="e">🍿</span><h3>Past shows</h3><p>Watch last year's show before you start.</p></a>
+        <a class="tile star" href="#share"><span class="e">📣</span><h3>Camper board</h3><p>The link and code to send the Teens.</p></a>
+        <a class="tile star" href="#admin"><span class="e">✅</span><h3>Approve posts</h3><p>Nothing shows up until you OK it.</p></a>
+        <a class="tile" href="#ideas"><span class="e">💡</span><h3>Idea board</h3><p>Every approved idea, with votes.</p></a>
+        <a class="tile" href="#reels"><span class="e">📱</span><h3>Reels</h3><p>Scroll the approved reels.</p></a>
+        <a class="tile" href="#y2026"><span class="e">🏆</span><h3>2026 show</h3><p>Our scripts, rundown, slides and playlist.</p></a>
+        <a class="tile owner-only" href="#people"><span class="e">👥</span><h3>Who has access</h3><p>Add or remove staff.</p></a>
       </div>
     </div>
     <div class="group">
@@ -71,7 +78,7 @@
         <a class="tile" href="#tech"><span class="e">🎛️</span><h3>Tech</h3><p>VLC, mics, slides, lights.</p></a>
         <a class="tile" href="#plaque"><span class="e">🪵</span><h3>The plaque</h3><p>See the first one. Make the next one.</p></a>
         <a class="tile" href="#showday"><span class="e">✅</span><h3>Show day checklist</h3><p>Tick it off before the lights go down.</p></a>
-        <a class="tile" href="#templates"><span class="e">📂</span><h3>Templates</h3><p>Slides and the show script to download.</p></a>
+        <a class="tile" href="#templates"><span class="e">📂</span><h3>Templates</h3><p>Scripts and slides in the 2026 format.</p></a>
       </div>
     </div>
   </div>
@@ -153,17 +160,18 @@
 <!-- LIVE SHOW -->
 <section data-view="show" hidden><div class="wrap page">
   <a class="back" href="#home">← All pages</a>
-  <div class="head"><span class="ico">🎤</span><div><h2>The live show</h2><p class="lead">About an hour in the Playhouse. Start from this rundown and fill in this year's videos.</p></div></div>
+  <div class="head"><span class="ico">🎤</span><div><h2>The live show</h2><p class="lead">About an hour in the Playhouse. Start from this rundown and fill in this year's videos. <a href="#y2026">See the exact 2026 scripts →</a></p></div></div>
   <div class="block"><h3>📋 Rundown</h3><ol class="run" id="rundown"></ol></div>
   <div class="block"><h3>🎙️ The live parts</h3><div class="cards">
-    <div class="card"><span class="e">🎭</span><div><b>Opening sketch</b><p>Short and high-energy. Ends with the hosts welcoming everyone.</p></div></div>
-    <div class="card"><span class="e">🗣️</span><div><b>Hosts</b><p>A line or two before each video, then "take a look!" Script every intro.</p></div></div>
-    <div class="card"><span class="e">🙏</span><div><b>Thank-yous + plaque</b><p>Two campers present the plaque and thank everyone by name.</p></div></div>
+    <div class="card"><span class="e">🎭</span><div><b>Opening sketch</b><p>One fun bit with lots of people walking on. Ends with everyone: "Live from Camp Taconic… it's the ___ annual Teens Fest!"</p></div></div>
+    <div class="card"><span class="e">🗣️</span><div><b>Hosts</b><p>Two hosts. A line or two before each video, then "take a look!"</p></div></div>
+    <div class="card"><span class="e">🙏</span><div><b>Thank-yous + plaque</b><p>Thank everyone by name, then the plaque comes out to music.</p></div></div>
   </div></div>
-  <div class="block"><h3>📰 Camp-news segment</h3><div class="cards">
-    <div class="card"><span class="e">🗞️</span><div><b>Fake news desk</b><p>Two anchors, like SNL's "Weekend Update." Topics like the weather, new rules and "Chill or Not Chill."</p></div></div>
-    <div class="card"><span class="e">🔊</span><div><b>"God Mic"</b><p>An offstage voice introduces the segment and its parts.</p></div></div>
-    <div class="card"><span class="e">🖼️</span><div><b>A photo for every joke</b><p>Logo slide between topics. The pictures do half the work.</p></div></div>
+  <div class="block"><h3>📰 Teens Night Live (TNL)</h3><div class="cards">
+    <div class="card"><span class="e">🗞️</span><div><b>Two anchors</b><p>Like SNL's "Weekend Update." They walk on and off to a song.</p></div></div>
+    <div class="card"><span class="e">🔊</span><div><b>God Mic</b><p>Opens it: "From the Camp Taconic Playhouse… it's Teens Night Live with ___ and ___!"</p></div></div>
+    <div class="card"><span class="e">🖼️</span><div><b>Logo slide between segments</b><p>And a photo or graphic for every joke.</p></div></div>
+    <div class="card"><span class="e">🔁</span><div><b>Bits that come back</b><p>Cheeky or Chill, Camp Lookalikes, a guest who walks on, a video or two.</p></div></div>
     <div class="card"><span class="e">⏰</span><div><b>Write it last</b><p>2–3 days before the show so the news is fresh.</p></div></div>
   </div></div>
 </div></section>
@@ -231,7 +239,7 @@
   <div class="head"><span class="ico">🍿</span><div><h2>Past shows</h2><p class="lead">Watch last year's show before you start. Use it for the format, not for ideas to copy.</p></div></div>
   <div class="block video"><iframe src="https://player.vimeo.com/video/1212948434?dnt=1" title="Teens Fest 2026 final edit" allow="fullscreen; picture-in-picture" loading="lazy"></iframe></div>
   <div class="shows">
-    <div class="show"><span class="yr">2026</span><div><b>The first Teens Fest</b><p>About 60 Teens, 10 videos, a live news segment and the first plaque.</p></div><a class="btn ghost" href="https://vimeo.com/1212948434" target="_blank" rel="noopener">▶️ Vimeo</a></div>
+    <div class="show"><span class="yr">2026</span><div><b>The first Teens Fest</b><p>About 60 Teens, 10 videos, a live news segment and the first plaque.</p></div><a class="btn ghost" href="#y2026">🏆 Scripts + more</a></div>
     <div class="show"><span class="yr">2027</span><div><b>Your show</b><p>Add the final edit here once it's done.</p></div></div>
   </div>
 </div></section>
@@ -239,8 +247,29 @@
 <!-- ADMIN -->
 <section data-view="admin" hidden><div class="wrap page">
   <a class="back" href="#home">← All pages</a>
-  <div class="head"><span class="ico">🔐</span><div><h2>Approve posts</h2><p class="lead">New ideas and reels stay hidden until an admin approves them.</p></div></div>
-  <div class="block" id="admin"></div>
+  <div class="head"><span class="ico">✅</span><div><h2>Approve posts</h2><p class="lead">New ideas and reels from campers stay hidden until someone here approves them.</p></div></div>
+  <div id="admin"></div>
+</div></section>
+
+<!-- SHARE -->
+<section data-view="share" hidden><div class="wrap page">
+  <a class="back" href="#home">← All pages</a>
+  <div class="head"><span class="ico">📣</span><div><h2>Camper board</h2><p class="lead">Send the Teens and counselors this link and code. They only see the idea board and reels, nothing else on this site.</p></div></div>
+  <div class="block" id="share"></div>
+</div></section>
+
+<!-- PEOPLE -->
+<section data-view="people" hidden><div class="wrap page">
+  <a class="back" href="#home">← All pages</a>
+  <div class="head"><span class="ico">👥</span><div><h2>Who has access</h2><p class="lead">Only people on this list can open this site. They sign in with Google.</p></div></div>
+  <div class="block" id="people"></div>
+</div></section>
+
+<!-- 2026 -->
+<section data-view="y2026" hidden><div class="wrap page">
+  <a class="back" href="#home">← All pages</a>
+  <div class="head"><span class="ico">🏆</span><div><h2>2026: the first Teens Fest</h2><p class="lead">Exactly what we ran: the show, the rundown, the scripts, the slides and the playlist.</p></div></div>
+  <div id="y2026"><div class="empty">Loading…</div></div>
 </div></section>
 
 <!-- TEMPLATES -->
@@ -248,17 +277,20 @@
   <a class="back" href="#home">← All pages</a>
   <div class="head"><span class="ico">📂</span><div><h2>Templates</h2><p class="lead">Download one, make a copy, and fill in this year's details.</p></div></div>
   <div class="block files">
-    <a class="file" href="templates/Teens-Fest-First-Day-Presentation.pptx" download><span class="e">📽️</span><h3>Kickoff slides</h3><p>The 7 kickoff slides as a PowerPoint. Fill in the show date.</p><span class="go">Download .pptx</span></a>
-    <a class="file" href="templates/Teens-Fest-News-Segment-Slides.pptx" download><span class="e">📰</span><h3>Camp-news slides</h3><p>Logo, topic, photo and "Chill / Not Chill" slides.</p><span class="go">Download .pptx</span></a>
-    <a class="file" href="templates/Teens-Fest-Show-Script-Template.docx" download><span class="e">📝</span><h3>Show script</h3><p>Rundown, opening, host intros, news and thank-yous.</p><span class="go">Download .docx</span></a>
-  </div>
+    <a class="file" href="templates/Opening-Script-Template.docx" download><span class="e">🎭</span><h3>Opening sketch script</h3><p>Same format as the 2026 opening. Fill in the blanks.</p><span class="go">Download .docx</span></a>
+    <a class="file" href="templates/TNL-Script-Template.docx" download><span class="e">📰</span><h3>TNL script</h3><p>The 2026 news-desk format: segments, cues and graphics.</p><span class="go">Download .docx</span></a>
+    <a class="file" href="templates/Teens-Fest-News-Segment-Slides.pptx" download><span class="e">📽️</span><h3>TNL slides</h3><p>Logo, topic, photo and Chill / Not Chill slides.</p><span class="go">Download .pptx</span></a>
+    <a class="file" href="templates/Thank-You-Speech-Template.docx" download><span class="e">🙏</span><h3>Thank-you speech</h3><p>The thank-yous and the plaque moment.</p><span class="go">Download .docx</span></a>
+    <a class="file" href="templates/Teens-Fest-First-Day-Presentation.pptx" download><span class="e">🚀</span><h3>Kickoff slides</h3><p>The 7 kickoff slides. Fill in the show date.</p><span class="go">Download .pptx</span></a>
+</div>
 </div></section>
 
 </main>
 
-<footer><div class="wrap"><span>🎬 Teens Fest Playbook · Camp Taconic</span><span><a href="#home">All pages</a> · <a href="#admin">🔐 Admin</a></span></div></footer>
+<footer><div class="wrap"><span>🎬 Teens Fest Playbook · Camp Taconic</span><span class="acct" id="acct"></span></div></footer>
 
 <script src="app.js"></script>
 <script type="module" src="board.js"></script>
+<script type="module" src="staff.js"></script>
 </body>
 </html>

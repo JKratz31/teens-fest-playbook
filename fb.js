@@ -1,0 +1,19 @@
+// Firebase setup shared by the staff site (index.html) and the camper board (board/index.html).
+// This web config is public by design; the Firestore rules decide who can read and write.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+export const app = initializeApp({
+  apiKey: 'AIzaSyAtkM_kltaA1GyEZV3-F6bWbzeoRUun9tI',
+  authDomain: 'teens-fest-playbook.firebaseapp.com',
+  projectId: 'teens-fest-playbook',
+  storageBucket: 'teens-fest-playbook.firebasestorage.app',
+  messagingSenderId: '967532109041',
+  appId: '1:967532109041:web:437495b227080e2fe25d50'
+});
+export const db = getFirestore(app);
+
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const siteName = url => { try { const h = new URL(url).hostname.replace(/^www\./,''); return h.includes('tiktok') ? 'TikTok' : h.includes('instagram') ? 'Instagram' : h.includes('youtu') ? 'YouTube' : h; } catch(e) { return 'Link'; } };
+export const ago = t => { if(!t) return 'just now'; const s = (Date.now() - t.toMillis())/1000; if(s < 60) return 'just now'; if(s < 3600) return `${Math.floor(s/60)}m ago`; if(s < 86400) return `${Math.floor(s/3600)}h ago`; return t.toDate().toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
+export const tm = i => i.created ? i.created.toMillis() : Date.now();

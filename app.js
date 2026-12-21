@@ -69,18 +69,19 @@ const JOBS = [['🎬 Production leads','Group heads','Run meetings, pick ideas, 
 ['🧢 Counselors','Teens counselors','Help write and film, and keep campers on task']];
 $('#jobrows').innerHTML = JOBS.map(([a,b,c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="m">${esc(c)}</td></tr>`).join('');
 
-const RUN = [['🎵','Walk-in music while camp sits down','Music'],['🎭','Opening sketch','Live'],['👋','Hosts welcome the camp','Live'],['🎞️','Video block 1 (2–3 videos, hosts introduce each)','Videos'],['🎞️','Video block 2 (2–3 videos)','Videos'],['📰','Camp-news segment','Live + slides'],['🎞️','Last video block (save the best for last)','Videos'],['🪵','Thank-yous and the plaque','Live']];
+const RUN = [['🎵','Walk-in music while camp sits down','Playlist'],['🎭','Opening sketch (ends with "Live from Camp Taconic… it\'s Teens Fest!")','Live'],['🎞️','Videos (the hosts introduce each one)','Videos'],['🎵','Music while the news desk sets up','Playlist'],['📰','Teens Night Live (TNL): the camp-news segment','Live + slides'],['🎞️','More videos (save the best for last)','Videos'],['🪵','Thank-yous, then the plaque comes out to music','Live']];
 $('#rundown').innerHTML = RUN.map(([e,s,t],i) => `<li><span class="n">${i+1}</span><span aria-hidden="true">${e}</span><span>${esc(s)}</span><span class="pill ${t.startsWith('Live')?'live':''}">${esc(t)}</span></li>`).join('');
 
 const TECH = [['▶️','Videos: use VLC','Talk to Binny about how to use it. Load the videos in show order and play each one full screen.'],
 ['🎤','Handheld mics','The headset mics that go around the ear don\'t work well.'],
 ['🔊','God Mic','One offstage mic for the announcer voice.'],
-['🖼️','Slides','News segment in a slideshow. One person backstage clicks along with the script.'],
+['🎵','Music','<a href="https://open.spotify.com/playlist/5TMMhce4hcDkNaIgDRy3Js" target="_blank" rel="noopener">The Teens Fest playlist</a> plays at walk-in, while TNL sets up, and when the plaque comes out.'],
+['🖼️','Slides','The TNL slides. One person backstage clicks along with the script.'],
 ['💡','Lights','Go over the cues with the Playhouse staff.']];
-$('#techitems').innerHTML = TECH.map(([e,h,p]) => `<div class="card"><span class="e">${e}</span><div><b>${esc(h)}</b><p>${esc(p)}</p></div></div>`).join('');
+$('#techitems').innerHTML = TECH.map(([e,h,p]) => `<div class="card"><span class="e">${e}</span><div><b>${esc(h)}</b><p>${p.includes('<a ') ? p : esc(p)}</p></div></div>`).join('');
 
 /* ---------- checklist ---------- */
-const CHECKS = ['🎞️ Every video loaded into VLC in show order, with a backup copy','📰 News slides finished','🎤 Handheld mics and the God Mic tested','📋 Rundown printed for hosts, tech booth and backstage','🪵 Plaque finished and backstage','🙏 Thank-you list double-checked','✅ Full run-through done in the Playhouse'];
+const CHECKS = ['🎞️ Every video loaded into VLC in show order, with a backup copy','📰 TNL slides finished','🎤 Handheld mics and the God Mic tested','📋 Rundown printed for hosts, tech booth and backstage','🪵 Plaque finished and backstage','🙏 Thank-you list double-checked','✅ Full run-through done in the Playhouse'];
 let done = {}; try { done = JSON.parse(store.get('tf-checks') || '{}') || {}; } catch(e) { done = {}; }
 const ul = $('#checks');
 ul.innerHTML = CHECKS.map((t,i) => `<li><label><input type="checkbox" id="c${i}" ${done[i]?'checked':''}><span>${esc(t)}</span></label></li>`).join('');
