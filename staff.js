@@ -1,10 +1,10 @@
-// Staff site: Google sign-in gate, approving posts, who has access, and the 2026 page.
-// Access: Jordan's Google account (OWNER) plus any email saved as a document id in the Firestore
-// 'admins' collection. Only the owner can add or remove people (the rules enforce this too).
+// Staff site: password gate, approving posts, who has access, and the 2026 page.
+// Access: anyone with the staff password (checked by the Firestore rules), plus Jordan's Google
+// account (OWNER) and emails in 'admins' from the earlier Google sign-in setup.
 // The 2026 scripts and the camp code live in Firestore 'private/*', readable only by staff,
 // so names from the real show never go into this public repo.
 import { app, db, esc, siteName, ago, tm } from './fb.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const OWNER = 'jtkratz31@yahoo.com';
@@ -16,43 +16,60 @@ const gate = $('#signin');
 
 let user = null, owner = false, code = null, unsubs = [], items = [], people = [];
 
-/* ---------- sign-in gate ---------- */
-function lock(state, extra){
+/* ---------- password gate ---------- */
+// Staff type the shared password. That signs the device in anonymously and saves the password
+// to staffKeys/<uid>; the Firestore rules only accept the right password there, and treat any
+// device with a staffKeys doc as staff. (Jordan's Google sign-in still works as owner too.)
+let entering = false;
+function lock(state){
   document.body.classList.add('locked');
   document.body.classList.remove('owner');
   const camper = `<p class="small">Camper? <a href="${esc(BOARD_URL)}">Go to the camper board →</a></p>`;
   const cards = {
     checking: `<h3>⏳ Checking…</h3>`,
-    out: `<h3>🔐 Staff only</h3><p>This site is for group heads and special events staff. Sign in with the Google account Jordan added.</p><p><button type="button" class="btn" data-g="in">Sign in with Google</button></p><p class="msg err" id="gmsg"></p>${camper}`,
-    denied: `<h3>🚫 No access yet</h3><p><b>${esc(user?.email)}</b> isn't on the list. Ask Jordan to add it.</p><p><button type="button" class="btn ghost" data-g="out">Use a different account</button></p>${camper}`,
+    out: `<h3>🔐 Staff only</h3><p>For group heads and special events staff.</p><form id="pwform" class="pwform"><input type="password" name="pw" placeholder="Password" aria-label="Password" autocomplete="current-password" required><button class="btn" type="submit">Enter</button></form><p class="msg err" id="gmsg"></p>${camper}`,
     error: `<h3>⚠️ Couldn't connect</h3><p>Check your internet and reload the page.</p>`
   };
-  gate.innerHTML = `<div class="gate">${cards[state]}${extra || ''}</div>`;
+  gate.innerHTML = `<div class="gate">${cards[state]}</div>`;
+  gate.querySelector('input')?.focus();
 }
-gate.addEventListener('click', async e => {
-  const b = e.target.closest('[data-g]'); if(!b) return;
-  if(b.dataset.g === 'out'){ await signOut(auth); return; }
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-  catch(err){ const m = $('#gmsg'); if(m) m.textContent = err.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups and try again.' : err.code === 'auth/popup-closed-by-user' ? '' : 'Sign-in didn\'t finish. Try again.'; }
+gate.addEventListener('submit', async e => {
+  if(e.target.id !== 'pwform') return;
+  e.preventDefault();
+  const f = e.target, msg = $('#gmsg'), btn = f.querySelector('button'), pw = f.pw.value.trim();
+  msg.textContent = ''; btn.disabled = true; entering = true;
+  try {
+    if(!auth.currentUser) await signInAnonymously(auth);
+    await setDoc(doc(db, 'staffKeys', auth.currentUser.uid), {pw});
+    await enter(auth.currentUser);
+  } catch(err){
+    msg.textContent = err.code === 'permission-denied' ? 'Wrong password. Try again.' : 'Couldn\'t connect. Check your internet and try again.';
+    btn.disabled = false; f.pw.select();
+  } finally { entering = false; }
 });
 document.addEventListener('click', e => { if(e.target.closest('[data-signout]')) signOut(auth); });
 
 onAuthStateChanged(auth, async u => {
-  unsubs.forEach(f => f()); unsubs = [];
   user = u;
+  if(entering) return;
+  unsubs.forEach(f => f()); unsubs = [];
   if(!u){ lock('out'); return; }
   lock('checking');
-  let access;
-  try { access = await getDoc(doc(db, 'private', 'access')); }
-  catch(err){ lock(err.code === 'permission-denied' ? 'denied' : 'error'); return; }
-  owner = (u.email || '').toLowerCase() === OWNER;
+  try { await enter(u); }
+  catch(err){ lock(err.code === 'permission-denied' ? 'out' : 'error'); }
+});
+
+async function enter(u){
+  const access = await getDoc(doc(db, 'private', 'access'));
+  unsubs.forEach(f => f()); unsubs = [];
+  owner = !u.isAnonymous && (u.email || '').toLowerCase() === OWNER;
   code = access.exists() ? access.data().campCode : null;
   document.body.classList.remove('locked');
   document.body.classList.toggle('owner', owner);
-  $('#acct').innerHTML = `${esc(u.email)} · <button type="button" data-signout>Sign out</button>`;
+  $('#acct').innerHTML = `${u.isAnonymous ? '🔓 Staff' : esc(u.email)} · <button type="button" data-signout>Lock site</button>`;
   if(code) document.dispatchEvent(new CustomEvent('tf:staffcode', {detail: code}));
   drawShare(); watchItems(); watchPeople(); load2026();
-});
+}
 
 /* ---------- share with campers ---------- */
 function drawShare(){

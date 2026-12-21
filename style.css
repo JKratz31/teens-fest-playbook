@@ -266,3 +266,5 @@ details.script summary::-webkit-details-marker{display:none}
 .doc .gap{height:12px}
 .doc .cue{background:#fde7f1;color:#a4245e;border-radius:5px;padding:0 4px}
 .msg:empty{display:none}
+.pwform{display:flex;gap:10px;flex-wrap:wrap}
+.pwform input{flex:1;min-width:160px}
