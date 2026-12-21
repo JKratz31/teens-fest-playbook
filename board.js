@@ -1,7 +1,7 @@
 // Shared idea board + reels feed, stored in Firebase (Firestore) at boards/<camp code>/items.
 // The database rules only allow that one code. New posts start as 'pending' and only show up
 // once a staff member approves them on the staff site's #admin page (see staff.js).
-import { db, esc, siteName, ago, tm, parentOf, score } from './fb.js';
+import { db, esc, siteName, ago, tm, parentOf, score, embedFor } from './fb.js';
 import { collection, addDoc, updateDoc, doc, onSnapshot, increment, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // On the staff site (body data-mode="staff") the camp code comes from staff.js after sign-in.
@@ -14,6 +14,7 @@ let code = STAFF ? null : store.get('tf-code');
 let name = store.get('tf-name') || '';
 let items = [];        // every approved post, both kinds
 let comments = [];     // approved comments
+const full = new Set();  // leaderboard posts opened to show all their text
 let openId = null, draft = '', sentNote = '';   // the one open comment box
 let unsub = null;
 let state = 'idle';    // idle | loading | ok | denied | error
@@ -21,21 +22,6 @@ const sortBy = {idea:'top', reel:'new', feed:'new'};
 let show = 'all';      // camper feed filter: all | idea | reel
 const snapMode = {reel:false};
 const boards = [...document.querySelectorAll('.board')];
-
-/* ---------- reel links -> embeds ---------- */
-function embedFor(url){
-  let u; try { u = new URL(url); } catch(e) { return null; }
-  const h = u.hostname.replace(/^www\.|^m\./, '');
-  let m;
-  if(h.endsWith('instagram.com') && (m = u.pathname.match(/^\/(?:reels?|p|tv)\/([\w-]+)/))) return {src:`https://www.instagram.com/reel/${m[1]}/embed`, site:'Instagram'};
-  if(h.endsWith('tiktok.com') && (m = u.pathname.match(/\/video\/(\d+)/))) return {src:`https://www.tiktok.com/embed/v2/${m[1]}`, site:'TikTok'};
-  if(h === 'youtu.be' && (m = u.pathname.match(/^\/([\w-]{6,})/))) return {src:`https://www.youtube-nocookie.com/embed/${m[1]}`, site:'YouTube'};
-  if(h.endsWith('youtube.com')){
-    if((m = u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,})/))) return {src:`https://www.youtube-nocookie.com/embed/${m[1]}`, site:'YouTube'};
-    if(u.searchParams.get('v')) return {src:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(u.searchParams.get('v'))}`, site:'YouTube'};
-  }
-  return null;
-}
 
 /* ---------- connect ---------- */
 function connect(){
@@ -73,7 +59,7 @@ function render(el){
   if(state === 'loading'){ el.innerHTML = '<div class="empty">Loading the board…</div>'; return; }
   if(state === 'error'){ el.innerHTML = '<div class="empty">⚠️ Couldn\'t reach the board. Check your internet and reload the page.</div>'; return; }
 
-  const who = `<div class="who">${name ? `Posting as <b>${esc(name)}</b>` : 'Posting without a name'} <button type="button" data-act="name">${name ? 'Change name' : 'Add your name'}</button>${STAFF ? '' : ' · <button type="button" data-act="logout">Lock board</button>'}</div>`;
+  const who = `<div class="who">${name ? `Posting as <b>${esc(name)}</b>` : 'Posting without a name'} <button type="button" data-act="name">${name ? 'Change name' : 'Add your name'}</button>${STAFF ? '' : ' · <button type="button" data-act="logout">Log out</button>'}</div>`;
   const compose = kind === 'idea'
     ? `<form class="compose" data-act="post"><label for="t-idea"><b>✍️ New idea</b></label><textarea id="t-idea" name="text" maxlength="500" placeholder="e.g. A fake cooking show where the chef only uses dining hall food" required></textarea><div class="row"><button class="btn" type="submit">Post idea</button></div><p class="msg"></p></form>`
     : `<form class="compose" data-act="post"><label for="u-reel"><b>🔗 Add a reel</b></label><input type="url" id="u-reel" name="url" maxlength="400" placeholder="Paste an Instagram, TikTok or YouTube link" required><div class="row"><input type="text" name="text" id="t-reel" maxlength="200" placeholder="Why it's funny or how we'd use it (optional)"><button class="btn" type="submit">Add reel</button></div><p class="msg"></p></form>`;
@@ -83,9 +69,9 @@ function render(el){
     return;
   }
   if(kind === 'top'){
-    const medal = ['🥇','🥈','🥉'], was = document.activeElement?.closest?.('.talkbox') && el.contains(document.activeElement);
+    const was = document.activeElement?.closest?.('.talkbox') && el.contains(document.activeElement);
     const list = [...items].sort((a,b) => score(b)-score(a) || (b.up||0)-(a.up||0) || tm(a)-tm(b));
-    el.innerHTML = list.length ? `<ol class="ranks">${list.map((i,n) => `<li class="${n<3?'win':''}"><span class="rank">${medal[n] || n+1}</span><div><div class="t">${i.kind === 'reel' ? `📱 ${esc(i.text) || `${esc(siteName(i.url))} video`} <a href="${esc(i.url)}" target="_blank" rel="noopener">Watch</a>` : esc(i.text)}</div><div class="meta">${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}</div>${votesHTML(i)}${talkHTML(i)}</div></li>`).join('')}</ol>`
+    el.innerHTML = list.length ? `<ol class="ranks">${list.map((i,n) => `<li><span class="rank">${n+1}</span><div><div class="t ${full.has(i.id)?'full':''}" data-full="${esc(i.id)}">${i.kind === 'reel' ? `📱 ${esc(i.text) || `${esc(siteName(i.url))} video`}` : esc(i.text)}</div><div class="meta">${i.name ? `<span>${esc(i.name)}</span>` : ''}${i.kind === 'reel' ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">▶ Watch</a>` : ''}${talkBtn(i, 'mini')}</div></div>${voteBtns(i)}</div>${talkHTML(i)}</li>`).join('')}</ol>`
       : '<div class="empty">No posts yet. <a href="#post">Post the first one!</a></div>';
     if(was) focusTalk(el);
     return;
@@ -93,7 +79,7 @@ function render(el){
   if(kind === 'feed'){
     const list = sorted(items.filter(i => show === 'all' || i.kind === show), 'feed');
     const chip = (k,l) => `<button type="button" data-show="${k}" class="${show===k?'on':''}" aria-pressed="${show===k}">${l}</button>`;
-    const bar = `<div class="sort" role="group" aria-label="Filter" style="flex-wrap:wrap;margin-top:0">${chip('all','Everything')}${chip('idea','💡 Ideas')}${chip('reel','📱 Reels')}<button type="button" data-sort="${sortBy.feed==='top'?'new':'top'}" style="margin-left:auto">${sortBy.feed==='top'?'🔥 Top first':'🕒 New first'}</button></div>`;
+    const bar = `<div class="sort" role="group" aria-label="Filter" style="margin-top:0">${chip('all','All')}${chip('idea','💡 Ideas')}${chip('reel','📱 Reels')}<button type="button" data-sort="${sortBy.feed==='top'?'new':'top'}" style="margin-left:auto">${sortBy.feed==='top'?'🔥 Top':'🕒 New'}</button></div>`;
     el.innerHTML = bar + (list.length
       ? `<ul class="mixed">${list.map(i => i.kind === 'idea' ? ideaHTML(i) : `<li>${reelHTML(i)}</li>`).join('')}</ul>`
       : '<div class="empty">Nothing here yet. <a href="#post">Post the first one!</a></div>');
@@ -112,9 +98,12 @@ function render(el){
 function sorted(list, kind){
   return [...list].sort(sortBy[kind] === 'top' ? (a,b) => score(b)-score(a) || tm(b)-tm(a) : (a,b) => tm(b)-tm(a));
 }
-function votesHTML(i){
+const talkBtn = (i, cls) => `<button type="button" class="${cls} talkbtn" data-talk="${esc(i.id)}" aria-label="Comments" aria-expanded="${openId===i.id}">💬 <span>${talkFor(i.id).length}</span></button>`;
+const votesHTML = i => voteBtns(i) + talkBtn(i, 'vote') + '</div>';
+// leaves the wrapper open so the comment button can sit inside it
+function voteBtns(i){
   const v = votes[i.id] || 0;
-  return `<div class="votes" data-id="${esc(i.id)}"><button type="button" class="vote up ${v===1?'on':''}" data-v="1" aria-label="Like" aria-pressed="${v===1}">👍 <span>${i.up||0}</span></button><button type="button" class="vote down ${v===-1?'on':''}" data-v="-1" aria-label="Dislike" aria-pressed="${v===-1}">👎 <span>${i.down||0}</span></button><button type="button" class="vote talkbtn" data-talk="${esc(i.id)}" aria-label="Comments" aria-expanded="${openId===i.id}">💬 <span>${talkFor(i.id).length}</span></button></div>`;
+  return `<div class="votes" data-id="${esc(i.id)}"><button type="button" class="vote up ${v===1?'on':''}" data-v="1" aria-label="Like" aria-pressed="${v===1}">👍 <span>${i.up||0}</span></button><button type="button" class="vote down ${v===-1?'on':''}" data-v="-1" aria-label="Dislike" aria-pressed="${v===-1}">👎 <span>${i.down||0}</span></button>`;
 }
 const talkFor = id => comments.filter(c => parentOf(c) === id);
 const talkList = id => talkFor(id).map(c => `<p><b>${esc(c.name || 'Someone')}:</b> ${esc(c.text)}</p>`).join('') || '<p class="none">No comments yet.</p>';
@@ -218,6 +207,7 @@ document.addEventListener('click', async e => {
     catch(err) { if(prev) votes[id] = prev; else delete votes[id]; store.set('tf-votes', JSON.stringify(votes)); updateCounts(); }
   }
 });
+document.addEventListener('click', e => { const t = e.target.closest('[data-full]'); if(t) full[t.classList.toggle('full') ? 'add' : 'delete'](t.dataset.full); });
 document.addEventListener('input', e => { if(e.target.matches('.talkbox input')) draft = e.target.value; });
 document.addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.matches('.who input')){ e.preventDefault(); e.target.form.querySelector('[data-act=savename]').click(); }

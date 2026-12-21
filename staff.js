@@ -3,7 +3,7 @@
 // account (OWNER) and emails in 'admins' from the earlier Google sign-in setup.
 // The 2026 scripts and the camp code live in Firestore 'private/*', readable only by staff,
 // so names from the real show never go into this public repo.
-import { app, db, esc, siteName, ago, tm, parentOf } from './fb.js';
+import { app, db, esc, siteName, ago, tm, parentOf, embedFor } from './fb.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -104,16 +104,71 @@ function adminRow(i){
     : `<button type="button" class="btn" data-adm="approved">✅ Approve</button>`;
   return `<li class="idea" data-id="${esc(i.id)}"><div><div class="t">${what}</div><div class="meta">${i.name ? esc(i.name)+' · ' : ''}${ago(i.created)}${i.status==='approved' ? ` · 👍 ${i.up||0} 👎 ${i.down||0}` : ''}</div></div><div class="votes">${btns}<button type="button" class="btn ghost" data-adm="delete">🗑️ Delete</button></div></li>`;
 }
+// Waiting posts show one at a time. The next card is already in the page (hidden), so its video is
+// loaded by the time you get to it, and cards are never rebuilt while a video is playing.
+const skipped = [], busy = new Set();
+function queue(){
+  const pend = (items || []).filter(i => i.status !== 'approved' && !busy.has(i.id)).sort((a,b) => tm(a)-tm(b));
+  const rank = i => skipped.indexOf(i.id);
+  return pend.sort((a,b) => rank(a) - rank(b));
+}
+function cardHTML(i){
+  const on = parentOf(i), p = on && items.find(x => x.id === on), em = i.kind === 'reel' && embedFor(i.url);
+  const src = em && (em.site === 'YouTube' ? em.src + '?playsinline=1' : em.src);
+  const body = i.kind === 'reel'
+    ? `${em ? `<div class="qvid ${em.site.toLowerCase()} ${/shorts/.test(i.url) ? 'tall' : ''}"><iframe src="${esc(src)}" title="${esc(em.site)} video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : ''}<div class="qtext">${i.text ? `<p class="big">${esc(i.text)}</p>` : ''}<a href="${esc(i.url)}" target="_blank" rel="noopener">${em ? 'Video not playing? ' : ''}Open on ${esc(siteName(i.url))} ↗</a>`
+    : `<div class="qtext"><p class="big">${esc(i.text)}</p>${on ? `<p class="small">💬 Comment on: ${p ? esc(p.text || siteName(p.url) + ' video') : 'a deleted post'}</p>` : ''}`;
+  return `${body}<p class="small">${i.name ? esc(i.name) + ' · ' : ''}${ago(i.created)}</p></div>`;
+}
 function drawAdmin(){
   const el = $('#admin'); if(!el) return;
-  const pend = (items || []).filter(i => i.status !== 'approved');
-  document.querySelectorAll('[data-badge]').forEach(b => { b.textContent = pend.length || ''; b.hidden = !pend.length; });
+  const q = queue();
+  document.querySelectorAll('[data-badge]').forEach(b => { b.textContent = q.length || ''; b.hidden = !q.length; });
   if(!code){ el.innerHTML = '<div class="empty">The board isn\'t set up yet.</div>'; return; }
   if(items === null){ el.innerHTML = '<div class="empty">⚠️ Couldn\'t load posts. Reload the page.</div>'; return; }
+  if(!$('#queue')) el.innerHTML = `<div class="queue" id="queue"><p class="qcount" role="status"></p><div class="qcards"></div>
+      <div class="qbtns"><button type="button" class="btn no" data-q="delete">✕ Delete</button><button type="button" class="btn ghost" data-q="skip">Skip</button><button type="button" class="btn" data-q="approved">✓ Approve</button></div>
+      <p class="qkeys">On a computer: press <b>A</b> to approve, <b>D</b> to delete, <b>S</b> to skip.</p></div>
+    <div class="empty" id="qdone">🎉 All caught up. Nothing to approve.</div><details class="script" id="livelist"><summary></summary><ul class="ideas"></ul></details><div class="toast" id="qtoast" role="status" hidden></div>`;
+  $('#queue').hidden = !q.length; $('#qdone').hidden = !!q.length;
+  $('.qcount').textContent = `${q.length} waiting`;
+  $('[data-q=skip]').disabled = q.length < 2;
+  const box = $('.qcards'), want = q.slice(0,2), have = new Map([...box.children].map(c => [c.dataset.id, c]));
+  want.forEach((i,n) => {
+    let c = have.get(i.id); have.delete(i.id);
+    if(!c){ c = document.createElement('article'); c.className = 'qcard'; c.dataset.id = i.id; c.innerHTML = cardHTML(i); box.append(c); }
+    c.classList.toggle('next', n > 0); c.inert = n > 0;
+  });
+  have.forEach(c => c.remove());
   const live = items.filter(i => i.status === 'approved');
-  el.innerHTML = `<div class="block"><h3>⏳ Waiting for approval (${pend.length})</h3>${pend.length ? `<ul class="ideas">${pend.map(adminRow).join('')}</ul>` : '<div class="empty">🎉 All caught up. Nothing to approve.</div>'}</div>
-    <div class="block"><h3>✅ Live on the board (${live.length})</h3>${live.length ? `<ul class="ideas">${live.map(adminRow).join('')}</ul>` : '<div class="empty">Nothing approved yet.</div>'}</div>`;
+  $('#livelist summary').textContent = `✅ Live on the board (${live.length})`;
+  $('#livelist ul').innerHTML = live.map(adminRow).join('') || '<li class="empty">Nothing approved yet.</li>';
 }
+let qtimer;
+async function decide(act){
+  const i = queue()[0]; if(!i) return;
+  if(act === 'skip'){ const n = skipped.indexOf(i.id); if(n >= 0) skipped.splice(n, 1); skipped.push(i.id); drawAdmin(); return; }
+  const ref = doc(db, 'boards', code, 'items', i.id), t = $('#qtoast');
+  const say = (m, undo) => { clearTimeout(qtimer); t.innerHTML = `<span>${m}</span>${undo ? '<button type="button">Undo</button>' : ''}`; t.hidden = false; if(undo) t.lastChild.onclick = () => { t.hidden = true; undo().catch(() => say('⚠️ Couldn\'t undo that')); }; qtimer = setTimeout(() => { t.hidden = true; }, 7000); };
+  busy.add(i.id); drawAdmin();
+  try {
+    if(act === 'delete'){
+      await deleteDoc(ref);
+      const {kind, text, url, name} = i;
+      say('Deleted', () => { busy.delete(i.id); return setDoc(ref, {kind, text, url, name, up:0, down:0, status:'pending', created: serverTimestamp()}); });
+    } else {
+      await updateDoc(ref, {status:'approved'});
+      say('Approved', () => { skipped.unshift(i.id); return updateDoc(ref, {status:'pending'}); });
+    }
+    if(act !== 'delete') busy.delete(i.id);
+  } catch(err){ busy.delete(i.id); say('⚠️ That didn\'t save. Try again.'); }
+  drawAdmin();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if(b) decide(b.dataset.q); });
+addEventListener('keydown', e => {
+  if(e.repeat || e.ctrlKey || e.metaKey || e.altKey || !$('#queue') || $('[data-view=admin]').hidden || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const act = {a:'approved', d:'delete', s:'skip'}[e.key.toLowerCase()]; if(act){ e.preventDefault(); decide(act); }
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('#admin [data-adm]'); if(!b) return;
   const act = b.dataset.adm, ref = doc(db, 'boards', code, 'items', b.closest('[data-id]').dataset.id);
@@ -218,16 +273,16 @@ async function load2026(){
 // The exact 2026 files. They have real names in them, so they come from the private database.
 function drawFiles(d, x){
   const file = (e,t,p,href,name) => `<a class="file" href="${esc(href)}" ${name ? `download="${esc(name)}"` : 'target="_blank" rel="noopener"'}><span class="e">${e}</span><h3>${t}</h3><p>${p}</p><span class="go">${name ? 'Download .docx' : 'Download .pptx'}</span></a>`;
-  const deck = /^https:\/\/docs\.google\.com\//.test(x.deck?.view || '') ? x.deck : null;
+  const deck = /^https:\/\/docs\.google\.com\//.test(x.deck?.download || '') ? x.deck : null;
   const h = [
     file('📋','Show rundown','The paper we gave the booth: every video, song and intro in order.', 'files/Show-Rundown-2026.docx', 'Show Rundown - Teens Fest 2026.docx'),
-    deck && file('📽️','TNL PowerPoint','The real 44 slides from the show. Big file, so give it a minute.', deck.download),
+    deck && file('📽️','TNL PowerPoint','The real 44 slides from the show. Downloads your own copy to edit. Big file, so give it a minute.', deck.download),
     file('📰','TNL script','The exact script.', fileURL(d.tnlDocx, DOCX), 'TNL Script - 2026.docx'),
     file('🎭','Opening script','The exact script.', fileURL(d.openingDocx, DOCX), 'Opening Script - First Annual Teens Fest.docx'),
     file('🙏','Thank-you speech','The exact speech.', 'files/Thank-Yous-2026.docx', 'Thank Yous - 2026.docx')
   ].filter(Boolean).join('');
   document.querySelectorAll('[data-files26]').forEach(el => { el.innerHTML = h; });
-  document.querySelectorAll('[data-deck]').forEach(el => { el.innerHTML = (deck ? `<a class="btn" href="${esc(deck.view)}" target="_blank" rel="noopener">📽️ See last year's TNL slides</a><a class="btn ghost" href="${esc(deck.download)}" target="_blank" rel="noopener">⬇️ Download PowerPoint</a>` : '') + '<a class="btn ghost" href="#y2026">📰 TNL script</a>'; });
+  document.querySelectorAll('[data-deck]').forEach(el => { el.innerHTML = (deck ? `<a class="btn" href="${esc(deck.download)}" target="_blank" rel="noopener">⬇️ Download last year's TNL slides</a>` : '') + '<a class="btn ghost" href="#y2026">📰 TNL script</a>'; });
   if(LOCAL && !x.deck) document.querySelectorAll('[data-files26]').forEach(el => el.insertAdjacentHTML('beforebegin', '<div class="note" style="margin-bottom:14px"><button type="button" class="btn" data-upextra>⬆️ Sign in as Jordan and add the TNL PowerPoint</button><p class="msg"></p></div>'));
 }
 // Localhost only: Jordan signs in with Google (owner) and private/extra.json goes to the database.

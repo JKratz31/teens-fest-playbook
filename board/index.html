@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Teens Fest Board</title>
+<meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,12 +20,12 @@
 
 <main><div class="wrap page">
   <nav class="switch" aria-label="Board">
-    <a href="#post" data-nav="post">✍️ Post</a>
-    <a href="#feed" data-nav="feed">👍 Scroll &amp; vote</a>
-    <a href="#top" data-nav="top">🏆 Leaderboard</a>
+    <a href="#post" data-nav="post"><span aria-hidden="true">✍️</span> Post</a>
+    <a href="#feed" data-nav="feed"><span aria-hidden="true">👍</span> Vote</a>
+    <a href="#top" data-nav="top"><span aria-hidden="true">🏆</span> Leaderboard</a>
   </nav>
   <section data-view="post">
-    <div class="head"><div><h2>Share an idea</h2><p class="lead">Type an idea for the show, paste a link to a reel, or both. A group head checks it before everyone sees it.</p></div></div>
+    <div class="head"><div><h2>Share an idea</h2><p class="lead">Type it, paste a reel link, or both. A group head checks it first.</p></div></div>
     <div class="block board" data-kind="post" style="margin-top:20px"></div>
   </section>
   <section data-view="feed" hidden>
@@ -32,7 +33,7 @@
     <div class="board" data-kind="feed"></div>
   </section>
   <section data-view="top" hidden>
-    <div class="head"><div><h2>Leaderboard</h2><p class="lead">The most liked ideas and reels, in order. Likes minus dislikes.</p></div></div>
+    <div class="head"><div><h2>Leaderboard</h2><p class="lead">Most liked first. Tap an idea to read all of it.</p></div></div>
     <div class="board" data-kind="top" style="margin-top:20px"></div>
   </section>
 </div></main>
